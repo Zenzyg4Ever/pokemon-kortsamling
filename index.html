@@ -419,7 +419,7 @@ function kidDoneAsk(){$('#modal').classList.add('open');$('#box').className='box
   const n=Object.keys(PICKS[USER]).length;
   $('#box').innerHTML=`<h3>Er du færdig, ${esc(PEOPLE[USER])}?</h3><p>Du har valgt kort til ${n} Pokémon. Når du trykker <b>Ja, jeg er færdig</b>, bliver dine valg låst, og du kan ikke ændre dem mere. Far kan låse op igen.</p><button data-kdone="1" style="background:var(--have);color:#fff;border-color:var(--have)">Ja, jeg er færdig</button><button data-close>Nej, jeg vil vælge mere</button>`}
 async function kidDone(){$('#modal').classList.remove('open');if(syncPending)await pushSync();try{await rpc('kort_lock',{tok:TOKEN,target:USER,val:true});LOCK[USER]=true;syncS('Dine valg er gemt og låst')}catch(e){syncS('Kunne ikke låse – prøv igen');return}kidView('coll')}
-function setupFamilyUI(){if(USER==='holger')document.body.classList.add('holger');
+function setupFamilyUI(){if(USER==='holger'){document.body.classList.add('holger');const l=document.getElementById('onlyMissing')?.parentElement;if(l)l.style.display='none'}
   if(!KID){return}
   document.body.classList.add('kid');
   $('.top h1').textContent=`${PEOPLE[USER]}s Pokémon-kort`;
