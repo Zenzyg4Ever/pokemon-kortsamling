@@ -120,6 +120,18 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .hsbtn button.sel{background:linear-gradient(180deg,#ffe066,#ffb703)!important;color:#5a3300!important;border-color:#ffd23f!important;box-shadow:0 3px 0 #b37400}
 .hsstar{position:absolute;top:-16px;right:-8px;font-size:26px;color:#ffcc00;background:#1d2357;border:3px solid #ffcc00;border-radius:999px;padding:0 10px;line-height:1.4;text-shadow:0 2px 0 #6b3d00}
 .hsstar.s1{color:#9fd3ff;border-color:#9fd3ff}
+
+.binadd{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:0;border-radius:50%;padding:0;font-size:22px;font-weight:800;line-height:1;background:var(--have);color:#fff;border:0;box-shadow:0 2px 6px #0003;cursor:pointer}
+.bs{position:relative}.binadd:hover{transform:scale(1.1)}
+.box.binpick{max-width:980px;display:block}
+.bphead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.bpkeep{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.bpkeep input{min-height:auto}
+#bpq{width:100%;margin-top:6px}
+.bpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}
+.bpc{display:flex;flex-direction:column;gap:2px;padding:6px;border:2px solid var(--line);border-radius:10px;background:var(--panel);text-align:left;font-size:12px;cursor:pointer;min-height:0}
+.bpc img{width:100%;aspect-ratio:63/88;object-fit:contain;border-radius:6px}.bpc b{font-size:12.5px}.bpc:hover{border-color:var(--have)}
+.bpc.own{border-color:var(--have)}.bpc.cur{outline:3px solid var(--dream)}.bpc .tg{align-self:flex-start}
+.ltbar{display:flex;gap:8px;align-items:center;margin:4px 0 12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -399,6 +411,45 @@ async function kidZoom(id){
     <button data-close style="margin-top:10px">Luk</button></div>`};
   draw(c.d||DET[id]);try{const d=await detail(id);if($('#box').dataset.id===id)draw(d)}catch(e){}
 }
+/* ---- Pokémon-typer (spil-typer, som på placeholderne) ---- */
+let PTYPE={};
+const PTN={normal:'Normal',fire:'Ild',water:'Vand',grass:'Græs',electric:'Elektrisk',ice:'Is',fighting:'Kamp',poison:'Gift',ground:'Jord',flying:'Flyvende',psychic:'Psykisk',bug:'Insekt',rock:'Sten',ghost:'Spøgelse',dragon:'Drage',dark:'Mørke',steel:'Stål',fairy:'Fe'};
+async function loadPTypes(){let m=await idb.get('ptypes');
+  if(!m){m={};await Promise.all(Object.keys(PTN).map(async t=>{try{const r=await get('https://pokeapi.co/api/v2/type/'+t);(r.pokemon||[]).forEach(p=>{const id=+p.pokemon.url.split('/').filter(Boolean).pop();if(id<=1025)(m[id]=m[id]||[]).includes(t)||m[id].push(t)})}catch(e){}}));
+    if(Object.keys(m).length>900)idb.set('ptypes',m)}
+  PTYPE=m}
+const typeOK=(d,t)=>!t||(PTYPE[d]||[]).includes(t);
+const typeSel=(attr,cur)=>`<select ${attr}><option value="">Alle typer</option>${Object.entries(PTN).sort((a,b)=>a[1].localeCompare(b[1],'da')).map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${l}</option>`).join('')}</select>`;
+let listType='';
+/* ---- + / skift kort i mapperne ---- */
+let BP={dex:0,replace:null,q:'',keep:false};
+function binPick(dex,replace){BP={dex:+dex,replace:replace||null,q:'',keep:false};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawBinPick();
+  if(!EXTRA[dex])loadExtra(dex).then(()=>{if(BP.dex===+dex&&$('#modal').classList.contains('open'))drawBinPick()})}
+function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=norm(BP.q.trim());
+  const all=merged(d).filter(c=>!c.d||!c.d.cat||c.d.cat==='Pokemon');
+  const cs=all.filter(c=>!q||norm(`${c.n} ${c.set} ${c.no} ${date(c)} ${c.d?.rarity||''}`).includes(q));
+  const old=BP.replace&&store.items[BP.replace];
+  const ins=$('#box').querySelector('#bpq'),pos=ins?.selectionStart;
+  $('#box').innerHTML=`<div class="bphead"><h3>${BP.replace?'Skift kortet for':'Tilføj kort til'} #${d} ${esc(nm)}</h3><button data-close>Luk</button></div>
+  ${old?`<p class="mut" style="margin:4px 0">Nu i mappen: <b>${esc(old.n)}</b> · ${esc(old.set||'')} · #${esc(old.no||'')}</p><label class="bpkeep"><input type="checkbox" id="bpkeep"${BP.keep?' checked':''}> Behold det gamle kort som ekstra kort (ellers fjernes det fra Har)</label>`:''}
+  <input type="search" id="bpq" placeholder="Søg på sæt, nummer, år eller sjældenhed" value="${esc(BP.q)}">
+  <p class="mut" style="margin:6px 0">${cs.length} af ${all.length} kort${EXTRA[d]?'':' · henter flere …'}</p>
+  <div class="bpg">${cs.map(c=>{const it=store.items[c.id],k=krOf(c.d?.p||it?.p);return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${k!=null?`<span class="mut">ca. ${kr(k)}</span>`:''}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
+  if(ins){const n=$('#bpq');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
+function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
+  if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
+  const it=store.items[id];if(it){it.own=true;delete it.trade}else setCat({...c,dex:d},'have');
+  store.binder={...(store.binder||{}),[d]:id};save();$('#modal').classList.remove('open');binRerender()}
+let bpT;
+document.addEventListener('input',e=>{if(e.target.id!=='bpq')return;clearTimeout(bpT);bpT=setTimeout(()=>{BP.q=e.target.value;drawBinPick()},250)},true);
+document.addEventListener('change',e=>{if(e.target.id==='bpkeep'){e.stopPropagation();BP.keep=e.target.checked}},true);
+document.addEventListener('click',e=>{if(KID)return;const t=e.target;
+  const a=t.closest('[data-binadd]');if(a){e.stopPropagation();binPick(a.dataset.binadd);return}
+  const sw=t.closest('[data-binswap]');if(sw){e.stopPropagation();const x=store.items[sw.dataset.binswap];if(x)binPick(x.dex,sw.dataset.binswap);return}
+  const p=t.closest('[data-bpick]');if(p){e.stopPropagation();binChoose(p.dataset.bpick);return}
+  const lt=t.closest('[data-ltype]');},true);
+document.addEventListener('change',e=>{if(e.target.dataset?.ltype==null)return;e.stopPropagation();listType=e.target.value;const y=scrollY;showList();scrollTo(0,y)},true);
+
 /* ---- mapper (binder view) ---- */
 const BIN_N=1025,BIN_PER=480,BIN_SIDE=16;
 let haveView='binder',binOpen={};
@@ -417,14 +468,14 @@ function binderData(){
   return{slot,extra}
 }
 const ownSel=x=>`<select class="owsel" data-owner="${esc(x.id)}" title="Hvem ejer kortet">${[['','Fælles'],['daniel','Daniel'],['svend','Svend'],['holger','Holger']].map(([v,l])=>`<option value="${v}"${(x.owner||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
-let BF={own:'all',st:'all',gen:'',q:''};
+let BF={own:'all',st:'all',gen:'',q:'',type:''};
 const showP=ro=>!ro&&!KID&&store.binPrice;
 const wishOf=d=>{const h=store.heart?.[d];if(h&&store.items[h]&&!store.items[h].own)return{id:h,...store.items[h]};let w=null;for(const[id,x]of Object.entries(store.items))if(x.dex==d&&!x.own&&(x.cat==='dream'||x.cat==='p2')&&(!w||(BPRI[x.cat]<BPRI[w.cat])))w={id,...x};return w};
 const pTag=k=>k!=null?`<span class="bp">ca. ${kr(k)}</span>`:'';
 function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s}`,sp=showP(ro);
-  if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
+  if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${ro?'':`<button class="binadd" data-binadd="${d}" title="Tilføj et kort, I har">+</button>`}${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
   const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)}<i>${pos}</i></div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+`<button class="sm" data-binswap="${esc(x.id)}">⇄ Skift kort</button>`}<i>${pos}</i></div>`}
 function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
   return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button>`}</div>`}
 function binderHTML(ro){
@@ -432,17 +483,18 @@ function binderHTML(ro){
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
   const allEx=Object.values(extra).flat(),sp=showP(ro);
   const val=ds.reduce((t,d)=>t+(krOf(slot[d].p)||0),0)+allEx.reduce((t,x)=>t+(krOf(x.p)||0),0);
-  const q=norm(BF.q.trim()),filt=BF.own!=='all'||BF.st!=='all'||!!q;
+  const q=norm(BF.q.trim()),filt=BF.own!=='all'||BF.st!=='all'||!!q||!!BF.type;
   const ownOK=x=>BF.own==='all'||(x&&(x.owner||'')===BF.own);
-  const slotOK=d=>{const x=slot[d];if(q&&!norm(NM[d]||'').includes(q)&&String(d)!==q)return false;
+  const slotOK=d=>{const x=slot[d];if(!typeOK(d,BF.type))return false;if(q&&!norm(NM[d]||'').includes(q)&&String(d)!==q)return false;
     if(BF.st==='have'&&!x)return false;if(BF.st==='miss'&&x)return false;if(BF.st==='trade')return false;
     if(BF.own!=='all'&&!ownOK(x))return false;return true};
-  const exOK=x=>(!q||norm(NM[x.dex]||'').includes(q)||String(x.dex)===q)&&ownOK(x)&&(BF.st==='all'||BF.st==='have'||(BF.st==='trade'&&x.trade));
+  const exOK=x=>typeOK(x.dex,BF.type)&&(!q||norm(NM[x.dex]||'').includes(q)||String(x.dex)===q)&&ownOK(x)&&(BF.st==='all'||BF.st==='have'||(BF.st==='trade'&&x.trade));
   const o=(v,l,c)=>`<option value="${v}"${c===v?' selected':''}>${l}</option>`;
   let h=`<div class="binwrap"><div class="sum"><div><span class="mut">I mapperne</span><b style="color:var(--have)">${have} / ${BIN_N}</b></div><div><span class="mut">Mangler</span><b>${BIN_N-have}</b></div>${[['daniel','Daniel'],['svend','Svend'],['holger','Holger'],['','Fælles']].map(([k,l])=>`<div><span class="mut">${l}</span><b style="color:${k?PCOL[k]:'inherit'}">${cnt(k)}</b></div>`).join('')}<div><span class="mut">Ekstra kort</span><b>${allEx.length}${allEx.length?` <span class="mut" style="font-size:13px">(${allEx.filter(x=>x.trade).length} kan byttes)</span>`:''}</b></div>${sp?`<div><span class="mut">Værdi af det I har</span><b>ca. ${kr(val)}</b></div>`:''}</div>
   <div class="bfbar"><input type="search" data-bf="q" placeholder="Søg Pokémon eller nummer" value="${esc(BF.q)}">
   <select data-bf="own">${o('all','Alle ejere',BF.own)}${o('daniel','Daniels kort',BF.own)}${o('svend','Svends kort',BF.own)}${o('holger','Holgers kort',BF.own)}${o('','Fælles kort',BF.own)}</select>
   <select data-bf="st">${o('all','Har og mangler',BF.st)}${o('have','Kun dem vi har',BF.st)}${o('miss','Kun dem vi mangler',BF.st)}${o('trade','Kun kan byttes',BF.st)}</select>
+  ${typeSel('data-bf="type"',BF.type)}
   <select data-bf="gen">${o('','Alle generationer',BF.gen)}${GENS.filter(([a])=>a<=BIN_N).map(([a,,g])=>o(String(a),g,BF.gen)).join('')}</select>
   ${!ro&&!KID?`<label class="bfp"><input type="checkbox" data-bf="price"${store.binPrice?' checked':''}> Vis priser</label>`:''}
   ${filt||BF.gen?'<button data-bfreset>Nulstil</button>':''}</div>
@@ -464,7 +516,7 @@ let bfT;
 document.addEventListener('change',e=>{const t=e.target;const k=t.dataset?.bf;if(!k)return;e.stopPropagation();
   if(k==='price'){store.binPrice=t.checked;save()}else if(k!=='q')BF[k]=t.value;else BF.q=t.value;binRerender()},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.bf!=='q')return;clearTimeout(bfT);bfT=setTimeout(()=>{BF.q=t.value;const pos=t.selectionStart;binRerender();const n=document.querySelector('[data-bf="q"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},300)},true);
-document.addEventListener('click',e=>{if(e.target.closest('[data-bfreset]')){e.stopPropagation();BF={own:'all',st:'all',gen:'',q:''};binRerender()}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-bfreset]')){e.stopPropagation();BF={own:'all',st:'all',gen:'',q:'',type:''};binRerender()}},true);
 document.addEventListener('toggle',e=>{const k=e.target?.dataset?.binx;if(k)binOpen[k]=e.target.open},true);
 
 /* ---- drengenes simple vælge-tilstand ---- */
@@ -892,7 +944,7 @@ function showList(){
     const all=buildColl(collKey),info=COLL.find(c=>c[0]===collKey),F=CF;
     const genOf=d=>GENS.findIndex(([a,b])=>d>=a&&d<=b);
     const era=x=>SETS[x.setId]?.serie||'';
-    const typesOf=x=>DET[x.id]?.types||[];
+    const typesOf=x=>PTYPE[x.dex]||[];
     const opts={era:[...new Set(all.filter(r=>r.pick).map(r=>era(r.pick)).filter(Boolean))].sort(),
       rar:[...new Set(all.filter(r=>r.pick).map(r=>RAR[r.pick.id]).filter(Boolean))].sort(),
       type:[...new Set(all.filter(r=>r.pick).flatMap(r=>typesOf(r.pick)))].sort()};
@@ -932,7 +984,7 @@ function showList(){
       <select data-cf="status">${o('all','Alle',F.status)}${o('missing','Mangler',F.status)}${o('own','Har',F.status)}${o('choose','Mangler mit valg',F.status)}</select>
       <select data-cf="gen">${o('','Alle generationer',F.gen)}${GENS.map(([a,b,g],i)=>o(i,g,F.gen)).join('')}</select>
       <select data-cf="prio">${o('','Alle prioriteter',F.prio)}${o('dream','1. prio',F.prio)}${o('p2','2. prio',F.prio)}${o('fill','Fyld',F.prio)}${o('_','Uden prioritet',F.prio)}</select>
-      <select data-cf="type">${o('','Alle typer',F.type)}${opts.type.map(t=>o(t,TYPES[t]||t,F.type)).join('')}</select>
+      <select data-cf="type">${o('','Alle typer',F.type)}${opts.type.map(t=>o(t,PTN[t]||TYPES[t]||t,F.type)).join('')}</select>
       <select data-cf="era">${o('','Alle æraer',F.era)}${opts.era.map(t=>o(t,t,F.era)).join('')}</select>
       <select data-cf="rar">${o('','Alle sjældenheder',F.rar)}${opts.rar.map(t=>o(t,t,F.rar)).join('')}</select>
       <label>Pris <input type="number" data-cf="min" placeholder="fra" value="${esc(F.min)}" min="0"> – <input type="number" data-cf="max" placeholder="til" value="${esc(F.max)}" min="0"> kr</label>
@@ -950,14 +1002,15 @@ function showList(){
     ${rows.every(r=>!r.pick&&!r.choose)?'<p class="mut">Ingen kort matcher filtrene.</p>':''}`;
     loadCollTypes(all);
   }else{
-    const rows=items.filter(x=>inCat(x,listCat)&&(listCat!=='have'||ownF==='all'||(x.owner||'')===ownF)).sort(ord);
+    const rows=items.filter(x=>inCat(x,listCat)&&(listCat!=='have'||ownF==='all'||(x.owner||'')===ownF)&&typeOK(x.dex,listType)).sort(ord);
+    const ltBar=`<div class="ltbar"><span class="mut">Pokémon-type:</span>${typeSel('data-ltype',listType)}${listType?`<span class="mut">${rows.length} kort</span>`:''}</div>`;
     const ownTabs=listCat==='have'?`<div class="tabs">${[['all','Alle'],['','Fælles'],['daniel','Daniel'],['svend','Svend'],['holger','Holger']].map(([k,l])=>`<button data-ownf="${k}" class="${ownF===k?'on':''}">${l} (${items.filter(x=>x.own&&(k==='all'||(x.owner||'')===k)).length})</button>`).join('')}</div>`:'';
     if(listCat==='dream'){
       const hs=rows.filter(x=>store.heart?.[x.dex]===x.id),rest=rows.filter(x=>store.heart?.[x.dex]!==x.id);
       const need=new Set(buildColl('drom').filter(r=>r.choose&&r.choose[0].cat==='dream').map(r=>r.dex));
-      body=`<h3 class="gh" style="color:var(--red)">♥ Drømmekort <span class="mut">${hs.length} kort · ca. ${kr(hs.reduce((a,x)=>a+(krOf(x.p)||0),0))}</span></h3>${hs.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen endnu. Tryk ♡ på et kort for at gøre det til drømmekortet for den Pokémon.</p>'}
+      body=ltBar+`<h3 class="gh" style="color:var(--red)">♥ Drømmekort <span class="mut">${hs.length} kort · ca. ${kr(hs.reduce((a,x)=>a+(krOf(x.p)||0),0))}</span></h3>${hs.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen endnu. Tryk ♡ på et kort for at gøre det til drømmekortet for den Pokémon.</p>'}
       <h3 class="gh">Øvrige 1. prio <span class="mut">${rest.length} kort${need.size?` · ${need.size} Pokémon har flere 1. prio-kort uden drømmekort`:''}</span></h3>${rest.map(x=>liHTML(x,spName)).join('')}`;
-    }else if(listCat==='have'){const tg=`<div class="htog tabs"><button data-hview="binder" class="${haveView==='binder'?'on':''}">Mapperne</button><button data-hview="list" class="${haveView==='list'?'on':''}">Liste</button></div>`;body=tg+(haveView==='binder'?binderHTML(false):ownTabs+(rows.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen kort i denne kategori endnu.</p>'))}else body=ownTabs+(rows.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen kort i denne kategori endnu.</p>');
+    }else if(listCat==='have'){const tg=`<div class="htog tabs"><button data-hview="binder" class="${haveView==='binder'?'on':''}">Mapperne</button><button data-hview="list" class="${haveView==='list'?'on':''}">Liste</button></div>`;body=tg+(haveView==='binder'?binderHTML(false):ltBar+ownTabs+(rows.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen kort i denne kategori endnu.</p>'))}else body=ltBar+ownTabs+(rows.map(x=>liHTML(x,spName)).join('')||'<p class="mut">Ingen kort i denne kategori endnu.</p>');
   }
   $('#main').innerHTML=`<div class="list"><div class="intro"><div><h2>Min liste</h2><p class="mut">${items.length} kort · gemt i denne browser. Priser hentes, når et kort lægges på listen.</p></div>
   <div class="acts" style="margin-left:auto"><button id="back">← Alle Pokémon</button><button id="refresh">Opdatér alle priser</button><button id="cpy">Kopiér liste</button><button id="exp">Gem backup</button><button id="imp">Indlæs backup</button></div></div>
@@ -1244,6 +1297,7 @@ function restoreMain(){if(KID&&!LOCK[USER]&&species.length&&CARDS.length){kidTab
   if(SYNC){syncS('Henter …');await syncLoad(true);setInterval(poll,KID?120000:45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
     if(!KID&&!serverHadData&&Object.keys(store.items).length)queueSync();}
   if(KID&&!SYNC){$('#dex').innerHTML='<p class="mut">Dette link virker kun med synkronisering. Bed far om det rigtige link.</p>';return}
+  loadPTypes().then(()=>{if($('.list')&&!KID&&!$('#modal.open')){const y=scrollY;showList();scrollTo(0,y)}else if(KID&&$('#kidpage'))kidView(kidTab)}).catch(()=>{});
   try{await loadSpecies()}catch(e){$('#dex').innerHTML='<p class="mut">Kunne ikke hente Pokédex fra pokeapi.co. Tjek internetforbindelsen, og åbn filen i Chrome, Edge eller Safari.</p>';return}
   try{await loadIndex()}catch(e){prog(null);$('#dex').innerHTML='<p class="mut">Kunne ikke hente kortdata fra api.tcgdex.net. Prøv at genindlæse siden.</p>';return}
   ABBR=(await idb.get('abbr'))||{};for(const k in ABBR)if(SETS[k]&&!SETS[k].abbr)SETS[k].abbr=ABBR[k];
