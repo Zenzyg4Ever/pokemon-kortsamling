@@ -132,6 +132,8 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .bpc img{width:100%;aspect-ratio:63/88;object-fit:contain;border-radius:6px}.bpc b{font-size:12.5px}.bpc:hover{border-color:var(--have)}
 .bpc.own{border-color:var(--have)}.bpc.cur{outline:3px solid var(--dream)}.bpc .tg{align-self:flex-start}
 .ltbar{display:flex;gap:8px;align-items:center;margin:4px 0 12px;flex-wrap:wrap}
+.bbtn{display:grid;grid-template-columns:1fr 1fr;gap:4px}.bs button.rm{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.bs button.rm.arm{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -440,6 +442,13 @@ function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)retur
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
   const it=store.items[id];if(it){it.own=true;delete it.trade}else setCat({...c,dex:d},'have');
   store.binder={...(store.binder||{}),[d]:id};save();$('#modal').classList.remove('open');binRerender()}
+
+document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[data-binrm]');if(!b)return;e.stopPropagation();
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.dataset.t=b.textContent;b.textContent='Sikker? Tryk igen';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent=b.dataset.t}},3500);return}
+  const id=b.dataset.binrm,x=store.items[id];if(!x)return;const d=x.dex;
+  x.own=false;delete x.trade;delete x.owner;if(store.binder?.[d]===id)delete store.binder[d];
+  if(!x.cat){if(store.heart?.[d]===id)delete store.heart[d];delete store.items[id]}
+  save();binRerender()},true);
 let bpT;
 document.addEventListener('input',e=>{if(e.target.id!=='bpq')return;clearTimeout(bpT);bpT=setTimeout(()=>{BP.q=e.target.value;drawBinPick()},250)},true);
 document.addEventListener('change',e=>{if(e.target.id==='bpkeep'){e.stopPropagation();BP.keep=e.target.checked}},true);
@@ -475,9 +484,9 @@ const pTag=k=>k!=null?`<span class="bp">ca. ${kr(k)}</span>`:'';
 function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s}`,sp=showP(ro);
   if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${ro?'':`<button class="binadd" data-binadd="${d}" title="Tilføj et kort, I har">+</button>`}${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
   const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+`<button class="sm" data-binswap="${esc(x.id)}">⇄ Skift kort</button>`}<i>${pos}</i></div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
 function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button>`}</div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
 function binderHTML(ro){
   const{slot,extra}=binderData(),NM={};species.forEach(s=>NM[s.dex]=s.name);
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
