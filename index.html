@@ -134,6 +134,7 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .ltbar{display:flex;gap:8px;align-items:center;margin:4px 0 12px;flex-wrap:wrap}
 .bbtn{display:grid;grid-template-columns:1fr 1fr;gap:4px}.bs button.rm{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .bs button.rm.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.kws{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.kw{color:#fff;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -333,6 +334,7 @@ const holgerCount=d=>(BY[d]||[]).filter(i=>holgerOK({id:CARDS[i][0]})).length;
 const dexCount=d=>USER==='holger'?holgerCount(d):(BY[d]||[]).length;
 const snap=c=>({id:c.id,n:c.n,img:c.img,full:c.full,fullHi:c.fullHi,code:c.code,set:c.set,setId:c.setId,no:c.no,date:c.date,dex:c.dex});
 const whoHTML=w=>`<span class="who">${w.map(p=>`<span style="background:${PCOL[p]}" title="${esc(PEOPLE[p])} har valgt kortet">${esc(PEOPLE[p][0])}</span>`).join('')}</span>`;
+const kidWish=id=>{let h='';for(const u of ['svend','holger']){const P=PICKS[u]||{};for(const d in P)(P[d]||[]).forEach((x,i)=>{if(x?.id===id)h+=`<span class="kw" style="background:${PCOL[u]}" title="${esc(PEOPLE[u])}s ${i?'2.':'1.'} valg">${u==='svend'?(i?'★':'★★★'):'♥'} ${esc(PEOPLE[u])}</span>`})}return h?`<div class="kws">${h}</div>`:''};
 const ownerTxt=x=>x.owner&&PEOPLE[x.owner]?PEOPLE[x.owner]:'Fælles';
 function setPick(c,slot,dex){
   if(!KID||LOCK[USER]||!c)return;dex=dex??c.dex;if(!dex)return;
@@ -436,7 +438,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
   ${old?`<p class="mut" style="margin:4px 0">Nu i mappen: <b>${esc(old.n)}</b> · ${esc(old.set||'')} · #${esc(old.no||'')}</p><label class="bpkeep"><input type="checkbox" id="bpkeep"${BP.keep?' checked':''}> Behold det gamle kort som ekstra kort (ellers fjernes det fra Har)</label>`:''}
   <input type="search" id="bpq" placeholder="Søg på sæt, nummer, år eller sjældenhed" value="${esc(BP.q)}">
   <p class="mut" style="margin:6px 0">${cs.length} af ${all.length} kort${EXTRA[d]?'':' · henter flere …'}</p>
-  <div class="bpg">${cs.map(c=>{const it=store.items[c.id],k=krOf(c.d?.p||it?.p);return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${k!=null?`<span class="mut">ca. ${kr(k)}</span>`:''}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
+  <div class="bpg">${cs.map(c=>{const it=store.items[c.id],k=krOf(c.d?.p||it?.p);return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${k!=null?`<span class="mut">ca. ${kr(k)}</span>`:''}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
   if(ins){const n=$('#bpq');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
@@ -847,6 +849,7 @@ function cardHTML(c){
   <button class="im${pic(c)?'':' none'}" data-zoom="${esc(c.id)}" aria-label="Vis ${esc(c.n)} stort">${pic(c,'low')||'Intet billede'}${langOf(c)&&!store.imgs?.[c.id]?`<span class="sib">Billede på ${langOf(c)}</span>`:c.sibImg&&!mapImgs(c,'low').length&&!limUrl(c,'low')&&!store.imgs?.[c.id]?'<span class="sib">Billede fra næsten ens kort</span>':''}</button>
   <div class="t">${esc(c.n)}</div><div class="s">${esc(c.set)} · ${esc(date(c))} · #${esc(c.no)}</div>
   <div class="s">${esc((c.d?.types||[]).map(t=>TYPES[t]||t).join(', '))}${c.d?.rarity?' · '+esc(c.d.rarity):''}</div>
+  ${kidWish(c.id)}
   <div class="pr">${k!=null?'ca. '+kr(k):c.d?'<span class="mut">ingen pris</span>':'<span class="mut">…</span>'}</div>
   <div class="cats">${Object.keys(CATS).map(x=>`<button class="b-${x}${(x==='have'?it?.own:cat===x)?' on':''}" data-cat="${x}" title="${esc(CATS[x])}">${x==='dream'?'1':x==='p2'?'2':x==='fill'?'Fyld':'Har'}</button>`).join('')}</div></div>`;
 }
