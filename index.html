@@ -106,6 +106,20 @@ body.kid .hsnav button:active{transform:translateY(4px);box-shadow:0 4px 0 #0005
 @keyframes hsfly{to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(200deg);opacity:0}}
 .hsyay{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(46px,9vw,90px);font-weight:900;color:#ffcc00;-webkit-text-stroke:3px #6b3d00;pointer-events:none;z-index:98;animation:hsyay .7s ease-out forwards;font-family:'Baloo 2',system-ui,sans-serif}
 @keyframes hsyay{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}40%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
+
+body.svend #q,body.svend label:has(#onlyMissing){display:none}
+.hstools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:6px 0 4px}
+.hstools input[type=search]{max-width:240px}.hstools label{display:flex;gap:6px;align-items:center;font-weight:700}.hstools label input{min-height:auto}
+.hstip .y{color:#ffcc00}
+.hsc.sv{cursor:default;display:flex;flex-direction:column;gap:8px;padding:6px;border-radius:18px}
+.hsc.sv img{cursor:zoom-in}
+.hsc.sv.on{border-color:#ffcc00;box-shadow:0 0 0 4px #ffcc0055,0 0 40px #ffcc00aa}
+.hsc.sv.on2{border-color:#9fd3ff;box-shadow:0 0 0 4px #9fd3ff44,0 0 26px #9fd3ff88}
+.hsbtn{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}
+.hsbtn button{font-size:22px;padding:6px 0;min-height:44px;letter-spacing:1px;color:#ffcc00!important;background:#2a3175!important}
+.hsbtn button.sel{background:linear-gradient(180deg,#ffe066,#ffb703)!important;color:#5a3300!important;border-color:#ffd23f!important;box-shadow:0 3px 0 #b37400}
+.hsstar{position:absolute;top:-16px;right:-8px;font-size:26px;color:#ffcc00;background:#1d2357;border:3px solid #ffcc00;border-radius:999px;padding:0 10px;line-height:1.4;text-shadow:0 2px 0 #6b3d00}
+.hsstar.s1{color:#9fd3ff;border-color:#9fd3ff}
 </style>
 </head>
 <body>
@@ -373,7 +387,7 @@ function kidCard(c){
   const a=PICKS[USER][openDex]||[],s=a.findIndex(x=>x?.id===c.id),n=SLOTS[USER],lk=LOCK[USER];
   return `<div class="card${s===0?' k1':s===1?' k2':''}" data-id="${esc(c.id)}"><button class="im${pic(c)?'':' none'}" data-zoom="${esc(c.id)}" aria-label="Vis ${esc(c.n)} stort">${pic(c,'low')||'Intet billede'}</button>
   <div class="t">${esc(c.n)}</div><div class="s">${esc(c.set)} · ${esc(date(c))}</div>
-  ${lk?(s>=0?`<div class="s" style="color:var(--${s?'p2':'dream'});font-weight:700">${s?'★ Nr. 2':'♥ Yndling'}</div>`:''):`<div class="kp" style="grid-template-columns:repeat(${n},1fr)"><button class="${s===0?'on1':''}" data-kp="0">♥ Yndling</button>${n>1?`<button class="${s===1?'on2':''}" data-kp="1">★ Nr. 2</button>`:''}</div>`}</div>`;
+  ${lk?(s>=0?`<div class="s" style="color:var(--${s?'p2':'dream'});font-weight:700">${USER==='svend'?(s?'★':'★★★'):(s?'★ Nr. 2':'♥ Yndling')}</div>`:''):`<div class="kp" style="grid-template-columns:repeat(${n},1fr)"><button class="${s===0?'on1':''}" data-kp="0">${USER==='svend'?'★★★':'♥ Yndling'}</button>${n>1?`<button class="${s===1?'on2':''}" data-kp="1">${USER==='svend'?'★':'★ Nr. 2'}</button>`:''}</div>`}</div>`;
 }
 async function kidZoom(id){
   const c=cardById(id);if(!c)return;const dex=c.dex??openDex;
@@ -381,7 +395,7 @@ async function kidZoom(id){
   const draw=d=>{const a=PICKS[USER][dex]||[],s=a.findIndex(x=>x?.id===id),it=store.items[id];
     const rows=[['Sæt',`${c.set} (${date(c)})`],['Nummer',c.no],['Sjældenhed',d?.rarity],['Type',(d?.types||[]).map(t=>TYPES[t]||t).join(', ')],['HP',d?.hp],['Tegner',d?.ill],['Ejer',it?.own?ownerTxt(it):'']].filter(r=>r[1]);
     $('#box').innerHTML=`<div>${pic(c,'high')}</div><div><h3>${esc(c.n)}</h3><dl>${rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
-    ${LOCK[USER]?'':`<div class="kp" style="grid-template-columns:repeat(${SLOTS[USER]},1fr)"><button class="${s===0?'on1':''}" data-kpz="0">♥ Yndling</button>${SLOTS[USER]>1?`<button class="${s===1?'on2':''}" data-kpz="1">★ Nr. 2</button>`:''}</div>`}
+    ${LOCK[USER]?'':`<div class="kp" style="grid-template-columns:repeat(${SLOTS[USER]},1fr)"><button class="${s===0?'on1':''}" data-kpz="0">${USER==='svend'?'★★★':'♥ Yndling'}</button>${SLOTS[USER]>1?`<button class="${s===1?'on2':''}" data-kpz="1">${USER==='svend'?'★':'★ Nr. 2'}</button>`:''}</div>`}
     <button data-close style="margin-top:10px">Luk</button></div>`};
   draw(c.d||DET[id]);try{const d=await detail(id);if($('#box').dataset.id===id)draw(d)}catch(e){}
 }
@@ -453,34 +467,49 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.bf!=='q')re
 document.addEventListener('click',e=>{if(e.target.closest('[data-bfreset]')){e.stopPropagation();BF={own:'all',st:'all',gen:'',q:''};binRerender()}},true);
 document.addEventListener('toggle',e=>{const k=e.target?.dataset?.binx;if(k)binOpen[k]=e.target.open},true);
 
-/* ---- Holgers simple vælge-tilstand ---- */
-let HS_LIST=null,hsIdx=0,hsBusy=false;
-const hsList=()=>HS_LIST||(HS_LIST=species.filter(s=>s.dex<=BIN_N&&holgerCount(s.dex)>0).map(s=>s.dex));
-function hsStart(){const L=hsList();let d=+(localStorage.getItem('holger-pos')||0);let i=L.indexOf(d);
-  if(i<0){i=L.findIndex(x=>!PICKS.holger[x]);if(i<0)i=0}hsIdx=i;holgerSimple()}
+/* ---- drengenes simple vælge-tilstand ---- */
+let HS_LIST=null,hsIdx=0,hsBusy=false,HSF={sort:'old',special:false};
+const HSV=USER==='svend';
+const STAR=['★★★','★'];
+const hsList=()=>HS_LIST||(HS_LIST=species.filter(s=>s.dex<=BIN_N&&(HSV?(BY[s.dex]||[]).length>0:holgerCount(s.dex)>0)).map(s=>s.dex));
+function hsStart(){const L=hsList();let d=+(localStorage.getItem(USER+'-pos')||0);let i=L.indexOf(d);
+  if(i<0){i=L.findIndex(x=>!PICKS[USER][x]);if(i<0)i=0}hsIdx=i;holgerSimple()}
+function hsCards(dex){let c=merged(dex).filter(c=>(!c.d||!c.d.cat||c.d.cat==='Pokemon')&&(HSV||holgerOK(c))&&pic(c,'low'));
+  if(HSV&&HSF.special)c=c.filter(x=>HOLGER_RAR.has(rarN(x)));
+  if(HSV&&HSF.sort==='new')c=[...c].reverse();
+  return c}
 function holgerSimple(){
-  const L=hsList();if(!L.length){$('#main').innerHTML='<p class="mut">Gør kortene klar …</p>';return}
-  if(hsIdx>=L.length){$('#main').innerHTML=`<div class="hs"><div class="hsdone">🎉<h2>Du har set alle Pokémon!</h2><p>${Object.keys(PICKS.holger).length} yndlingskort valgt</p><button class="hsbig" data-hsgo="0">Start forfra</button></div></div>${hsNav()}`;return}
-  const dex=L[hsIdx];localStorage.setItem('holger-pos',dex);
-  const sp=species.find(s=>s.dex===dex);
-  const cards=merged(dex).filter(c=>(!c.d||!c.d.cat||c.d.cat==='Pokemon')&&holgerOK(c)&&pic(c,'low'));
-  const cur=PICKS.holger[dex]?.[0]?.id;
-  $('#main').innerHTML=`<div class="hs"><div class="hshead"><img src="${ART(dex)}" alt=""><div><h2>${esc(sp?.name||'')}</h2><div class="hsprog"><span style="width:${Math.round(hsIdx/L.length*100)}%"></span></div><div class="mut">${hsIdx+1} af ${L.length} · ${Object.keys(PICKS.holger).length} valgt ✓</div></div></div>
-  <p class="hstip">Tryk på det kort, du synes er <b>fedest</b> ❤️</p>
-  <div class="hsg">${cards.map(c=>`<button class="hsc${c.id===cur?' on':''}" data-hspick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||''}${c.id===cur?'<span class="hsheart">❤️</span>':''}</button>`).join('')||'<p class="mut">Henter kort …</p>'}</div></div>${hsNav()}`;
+  const L=hsList(),P=PICKS[USER];if(!L.length){$('#main').innerHTML='<p class="mut">Gør kortene klar …</p>';return}
+  if(hsIdx>=L.length){$('#main').innerHTML=`<div class="hs"><div class="hsdone">🎉<h2>Du har set alle Pokémon!</h2><p>${Object.keys(P).length} Pokémon valgt</p><button class="hsbig" data-hsgo="0">Start forfra</button></div></div>${hsNav()}`;return}
+  const dex=L[hsIdx];localStorage.setItem(USER+'-pos',dex);
+  const sp=species.find(s=>s.dex===dex),cards=hsCards(dex),cur=(P[dex]||[]).map(x=>x?.id);
+  const card=c=>{const k=cur.indexOf(c.id);
+    if(!HSV)return `<button class="hsc${k===0?' on':''}" data-hspick="${esc(c.id)}">${pic(c,'low','loading="lazy"')}${k===0?'<span class="hsheart">❤️</span>':''}</button>`;
+    return `<div class="hsc sv${k===0?' on':k===1?' on2':''}"><div data-zoom="${esc(c.id)}">${pic(c,'low','loading="lazy"')}</div>${k>=0?`<span class="hsstar s${k}">${STAR[k]}</span>`:''}<div class="hsbtn"><button class="st3${k===0?' sel':''}" data-hsslot="0" data-hsid="${esc(c.id)}">★★★</button><button class="st1${k===1?' sel':''}" data-hsslot="1" data-hsid="${esc(c.id)}">★</button></div></div>`};
+  const tools=HSV?`<div class="hstools"><input type="search" id="hsJump" placeholder="🔎 Hop til Pokémon"><select data-hsf="sort"><option value="old"${HSF.sort==='old'?' selected':''}>Ældste først</option><option value="new"${HSF.sort==='new'?' selected':''}>Nyeste først</option></select><label><input type="checkbox" data-hsf="special"${HSF.special?' checked':''}> Kun de seje kort ✨</label></div>`:'';
+  const tip=HSV?`Giv <b class="y">★★★</b> til det fedeste kort og <b class="y">★</b> til det næstfedeste. Tryk på ▶ når du er klar.`:'Tryk på det kort, du synes er <b>fedest</b> ❤️';
+  $('#main').innerHTML=`<div class="hs"><div class="hshead"><img src="${ART(dex)}" alt=""><div><h2>${esc(sp?.name||'')}</h2><div class="hsprog"><span style="width:${Math.round(hsIdx/L.length*100)}%"></span></div><div class="mut">${hsIdx+1} af ${L.length} · ${Object.keys(P).length} valgt ✓${HSV?` · ${cards.length} kort`:''}</div></div></div>
+  ${tools}<p class="hstip">${tip}</p>
+  <div class="hsg">${cards.map(card).join('')||`<p class="mut">${HSV&&HSF.special?'Ingen seje kort her – slå filteret fra.':'Henter kort …'}</p>`}</div></div>${hsNav()}`;
   if(!EXTRA[dex])loadExtra(dex).then(()=>{if(hsList()[hsIdx]===dex&&!hsBusy)holgerSimple()});
 }
 const hsNav=()=>`<div class="hsnav"><button class="hsback" data-hsgo="-1" ${hsIdx<=0?'disabled':''} aria-label="Tilbage">◀</button><button class="hsfwd" data-hsgo="1" aria-label="Frem">▶</button></div>`;
 function hsGo(step){const L=hsList();if(step===0)hsIdx=0;else hsIdx=Math.max(0,Math.min(L.length,hsIdx+step));holgerSimple();scrollTo(0,0)}
-document.addEventListener('click',e=>{if(USER!=='holger')return;
+function hsBurst(p,words){const r=p.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;['⭐','✨','💛','⚡','🌟','✨','⭐','💫'].forEach((e,i)=>{const el=document.createElement('div');el.className='hsburst';el.textContent=e;const a=i/8*Math.PI*2;el.style.left=cx+'px';el.style.top=cy+'px';el.style.setProperty('--dx',Math.cos(a)*160+'px');el.style.setProperty('--dy',Math.sin(a)*160+'px');document.body.appendChild(el);setTimeout(()=>el.remove(),900)});
+  const y=document.createElement('div');y.className='hsyay';y.textContent=words[Math.floor(Math.random()*words.length)];document.body.appendChild(y);setTimeout(()=>y.remove(),800)}
+document.addEventListener('click',e=>{if(!KID||!$('.hs'))return;
   const g=e.target.closest('[data-hsgo]');if(g){e.stopPropagation();hsGo(+g.dataset.hsgo);return}
-  const p=e.target.closest('[data-hspick]');if(p){e.stopPropagation();if(hsBusy||LOCK.holger)return;const dex=hsList()[hsIdx],c=merged(dex).find(x=>x.id===p.dataset.hspick);if(!c)return;
+  const sl=e.target.closest('[data-hsslot]');if(sl&&HSV){e.stopPropagation();if(LOCK[USER])return;const dex=hsList()[hsIdx],c=merged(dex).find(x=>x.id===sl.dataset.hsid);if(!c)return;
+    const was=PICKS[USER][dex]?.[+sl.dataset.hsslot]?.id===c.id;setPick(c,+sl.dataset.hsslot,dex);const y=scrollY;holgerSimple();scrollTo(0,y);
+    if(!was){const n=document.querySelector(`[data-hsslot="${sl.dataset.hsslot}"][data-hsid="${CSS.escape(c.id)}"]`)?.closest('.hsc');if(n)hsBurst(n,sl.dataset.hsslot==='0'?['Sejt!','Mega sejt!','Wow!','Fedeste!']:['Nice!','Godt valg!','Cool!'])}return}
+  const p=e.target.closest('[data-hspick]');if(p&&!HSV){e.stopPropagation();if(hsBusy||LOCK.holger)return;const dex=hsList()[hsIdx],c=merged(dex).find(x=>x.id===p.dataset.hspick);if(!c)return;
     if(PICKS.holger[dex]?.[0]?.id!==c.id)setPick(c,0,dex);
-    document.querySelectorAll('.hsc').forEach(b=>b.classList.toggle('on',b===p));hsBusy=true;
-    {const r=p.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;['⭐','✨','💛','⚡','🌟','✨','⭐','💫'].forEach((e,i)=>{const el=document.createElement('div');el.className='hsburst';el.textContent=e;const a=i/8*Math.PI*2;el.style.left=cx+'px';el.style.top=cy+'px';el.style.setProperty('--dx',Math.cos(a)*160+'px');el.style.setProperty('--dy',Math.sin(a)*160+'px');document.body.appendChild(el);setTimeout(()=>el.remove(),900)});
-     const y=document.createElement('div');y.className='hsyay';y.textContent=['Sejt!','Super!','Wow!','Fedt valg!','Yes!'][Math.floor(Math.random()*5)];document.body.appendChild(y);setTimeout(()=>y.remove(),800)}
+    document.querySelectorAll('.hsc').forEach(b=>b.classList.toggle('on',b===p));hsBusy=true;hsBurst(p,['Sejt!','Super!','Wow!','Fedt valg!','Yes!']);
     setTimeout(()=>{hsBusy=false;hsGo(1)},850)}
 },true);
+document.addEventListener('click',e=>{if(KID&&$('.hs')&&e.target.closest('[data-kpz]'))setTimeout(()=>{const y=scrollY;holgerSimple();scrollTo(0,y)},60)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.hsf;if(!k)return;e.stopPropagation();HSF[k]=k==='special'?e.target.checked:e.target.value;holgerSimple()},true);
+document.addEventListener('keydown',e=>{if(e.target.id!=='hsJump'||e.key!=='Enter')return;const q=norm(e.target.value.trim());if(!q)return;const L=hsList();const i=L.findIndex(d=>String(d)===q||norm(species.find(s=>s.dex===d)?.name||'').startsWith(q));if(i>=0){hsIdx=i;holgerSimple();scrollTo(0,0)}else e.target.value='Fandt ingen'},true);
 
 function kidTile(x,extra=''){const it=store.items[x.id];return `<div class="dx${it?.own?' own':''}"><div class="dn">#${String(x.dex).padStart(4,'0')} ${esc(species.find(s=>s.dex===x.dex)?.name||x.n)}</div>${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}<div class="s">${esc(x.set||'')}</div><div class="kpr" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px">${extra}${it?.own?`<span class="tg" style="background:${it.owner?PCOL[it.owner]:'var(--have)'}">✓ ${esc(ownerTxt(it))}</span>`:''}</div></div>`}
 let kidF='have';
@@ -490,11 +519,11 @@ function kidView(tab){
   let body='';
   if(tab==='mine'){
     const P=PICKS[USER],ds=Object.keys(P).map(Number).sort((a,b)=>a-b);
-    body=`<h3 class="gh">Dine valg <span class="mut">${ds.length} Pokémon</span></h3><div class="dexg">${ds.flatMap(d=>P[d].map((x,i)=>x?kidTile({...x,dex:d},`<span class="tg" style="background:var(--${i?'p2':'dream'})">${i?'★ Nr. 2':'♥ Yndling'}</span>`):'')).join('')||'<p class="mut">Du har ikke valgt nogen kort endnu.</p>'}</div>`;
+    body=`<h3 class="gh">Dine valg <span class="mut">${ds.length} Pokémon</span></h3><div class="dexg">${ds.flatMap(d=>P[d].map((x,i)=>x?kidTile({...x,dex:d},`<span class="tg" style="background:var(--${i?'p2':'dream'})">${USER==='svend'?(i?'★':'★★★'):(i?'★ Nr. 2':'♥ Yndling')}</span>`):'')).join('')||'<p class="mut">Du har ikke valgt nogen kort endnu.</p>'}</div>`;
   }else{
     const P=PICKS[USER],ds=Object.keys(P).map(Number).sort((a,b)=>a-b);
     const tabs=`<div class="tabs">${[['have','Har (mapperne)'],['fav','Mine favoritter']].map(([k,l])=>`<button data-kidf="${k}" class="${kidF===k?'on':''}">${l}</button>`).join('')}</div>`;
-    body=tabs+(kidF==='fav'?`<h3 class="gh">Mine favoritter <span class="mut">${ds.length} Pokémon</span></h3><div class="dexg">${ds.flatMap(d=>P[d].map((x,i)=>x?kidTile({...x,dex:d},`<span class="tg" style="background:var(--${i?'p2':'dream'})">${i?'★ Nr. 2':'♥ Yndling'}</span>`):'')).join('')||'<p class="mut">Du har ikke valgt nogen kort endnu.</p>'}</div>`:binderHTML(true));
+    body=tabs+(kidF==='fav'?`<h3 class="gh">Mine favoritter <span class="mut">${ds.length} Pokémon</span></h3><div class="dexg">${ds.flatMap(d=>P[d].map((x,i)=>x?kidTile({...x,dex:d},`<span class="tg" style="background:var(--${i?'p2':'dream'})">${USER==='svend'?(i?'★':'★★★'):(i?'★ Nr. 2':'♥ Yndling')}</span>`):'')).join('')||'<p class="mut">Du har ikke valgt nogen kort endnu.</p>'}</div>`:binderHTML(true));
   }
   $('#main').innerHTML=`<div class="list" id="kidpage"><div class="intro"><div><h2>${tab==='mine'?'Mine valg':'Samlingen'}</h2><p class="mut">${LOCK[USER]?'Dine valg er låst. Her kan du følge med i samlingen.':'Du kan stadig ændre dine valg under "Vælg kort".'}</p></div></div>${body}</div>`;
   kidButtons();
@@ -1207,7 +1236,7 @@ document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG')retu
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
 $('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.items||d.imgs){if(d.items)store.items={...store.items,...d.items};if(d.imgs)store.imgs={...(store.imgs||{}),...d.imgs};if(d.heart)store.heart={...(store.heart||{}),...d.heart};store.onboard=true;save();if(d.items)showList();else refresh()}}catch(err){}e.target.value=''});
 let introHTML=$('#main').innerHTML;
-function restoreMain(){if(USER==='holger'&&!LOCK.holger&&species.length&&CARDS.length){kidTab='pick';hsStart();kidButtons();return}if(!$('#dex')){$('#main').innerHTML=introHTML}if(KID){const p=document.querySelector('.intro p');if(p)p.innerHTML=USER==='holger'?'Fold en Pokémon ud og vælg dit yndlingskort med <b style="color:var(--dream)">♥ Yndling</b>. Tryk på et kort for at se det stort.':'Fold en Pokémon ud og vælg dit yndlingskort med <b style="color:var(--dream)">♥ Yndling</b> og dit næstbedste med <b style="color:var(--p2)">★ Nr. 2</b>. Tryk på et kort for at se det stort.';const h=document.querySelector('.intro h2');if(h)h.textContent=`Hej ${PEOPLE[USER]}!`;const cv=document.querySelector('.cov .mut');if(cv)cv.textContent='Pokémon du har valgt kort til'}drawDex();if(KID)kidButtons()}
+function restoreMain(){if(KID&&!LOCK[USER]&&species.length&&CARDS.length){kidTab='pick';hsStart();kidButtons();return}if(!$('#dex')){$('#main').innerHTML=introHTML}if(KID){const p=document.querySelector('.intro p');if(p)p.innerHTML=USER==='holger'?'Fold en Pokémon ud og vælg dit yndlingskort med <b style="color:var(--dream)">♥ Yndling</b>. Tryk på et kort for at se det stort.':'Fold en Pokémon ud og vælg dit yndlingskort med <b style="color:var(--dream)">♥ Yndling</b> og dit næstbedste med <b style="color:var(--p2)">★ Nr. 2</b>. Tryk på et kort for at se det stort.';const h=document.querySelector('.intro h2');if(h)h.textContent=`Hej ${PEOPLE[USER]}!`;const cv=document.querySelector('.cov .mut');if(cv)cv.textContent='Pokémon du har valgt kort til'}drawDex();if(KID)kidButtons()}
 
 (async()=>{
   setupFamilyUI();
