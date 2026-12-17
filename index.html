@@ -499,7 +499,9 @@ function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s
   return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${varTag(x)}${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+varSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
 function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
   return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
+const VQ=new Set();
 function binderHTML(ro){
+  if(!ro&&!KID){const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
   const{slot,extra}=binderData(),NM={};species.forEach(s=>NM[s.dex]=s.name);
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
   const allEx=Object.values(extra).flat(),sp=showP(ro);
@@ -789,7 +791,7 @@ async function runPQ(){
   const work=async()=>{while(pq.length){const id=pq.shift();try{const it=store.items[id];if(id.startsWith('ptcg:')){const r=await get(`${PT}/cards/${encodeURIComponent(id.slice(5))}`);if(it){it.p=forVar(priceOfP(r.data),it.v);it.pts=Date.now()}}else{const d=await detail(id,true);if(it){it.p=forVar(priceOf(d.raw,isEd1(it)),it.v);it.pts=Date.now();if(pqDone%20===0)save()}}}catch(e){}pqDone++;prog(`Henter priser til din liste: ${pqDone} færdige, ${pq.length} i kø`,0,'prog2')}};
   await Promise.all([work(),work(),work(),work()]);
   save();prog(null,0,'prog2');pqRun=false;
-  if($('.list'))showList();
+  if($('.list')&&!$('#modal.open')){const y=scrollY;showList();scrollTo(0,y)}
 }
 
 /* list actions */
