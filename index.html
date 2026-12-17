@@ -135,6 +135,9 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .bbtn{display:grid;grid-template-columns:1fr 1fr;gap:4px}.bs button.rm{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .bs button.rm.arm{background:var(--red);color:#fff;border-color:var(--red)}
 .kws{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.kw{color:#fff;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.vtag{background:#7d5fd6!important;color:#fff}.tg.vtag{display:inline-block}
+.varsel{font-size:12px;padding:3px 5px;max-width:100%}
+.bpv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.bpv button.on{background:var(--have);color:#fff;border-color:var(--have)}
 </style>
 </head>
 <body>
@@ -426,8 +429,8 @@ const typeOK=(d,t)=>!t||(PTYPE[d]||[]).includes(t);
 const typeSel=(attr,cur)=>`<select ${attr}><option value="">Alle typer</option>${Object.entries(PTN).sort((a,b)=>a[1].localeCompare(b[1],'da')).map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${l}</option>`).join('')}</select>`;
 let listType='';
 /* ---- + / skift kort i mapperne ---- */
-let BP={dex:0,replace:null,q:'',keep:false};
-function binPick(dex,replace){BP={dex:+dex,replace:replace||null,q:'',keep:false};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawBinPick();
+let BP={dex:0,replace:null,q:'',keep:false,v:''};
+function binPick(dex,replace){BP={dex:+dex,replace:replace||null,q:'',keep:false,v:''};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawBinPick();
   if(!EXTRA[dex])loadExtra(dex).then(()=>{if(BP.dex===+dex&&$('#modal').classList.contains('open'))drawBinPick()})}
 function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=norm(BP.q.trim());
   const all=merged(d).filter(c=>!c.d||!c.d.cat||c.d.cat==='Pokemon');
@@ -436,6 +439,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
   const ins=$('#box').querySelector('#bpq'),pos=ins?.selectionStart;
   $('#box').innerHTML=`<div class="bphead"><h3>${BP.replace?'Skift kortet for':'Tilføj kort til'} #${d} ${esc(nm)}</h3><button data-close>Luk</button></div>
   ${old?`<p class="mut" style="margin:4px 0">Nu i mappen: <b>${esc(old.n)}</b> · ${esc(old.set||'')} · #${esc(old.no||'')}</p><label class="bpkeep"><input type="checkbox" id="bpkeep"${BP.keep?' checked':''}> Behold det gamle kort som ekstra kort (ellers fjernes det fra Har)</label>`:''}
+  <div class="bpv"><span class="mut">Variant af det kort I har:</span>${[['','Ved ikke'],...Object.entries(VARL)].map(([k,l])=>`<button class="sm${BP.v===k?' on':''}" data-bpv="${k}">${l}</button>`).join('')}</div>
   <input type="search" id="bpq" placeholder="Søg på sæt, nummer, år eller sjældenhed" value="${esc(BP.q)}">
   <p class="mut" style="margin:6px 0">${cs.length} af ${all.length} kort${EXTRA[d]?'':' · henter flere …'}</p>
   <div class="bpg">${cs.map(c=>{const it=store.items[c.id],k=krOf(c.d?.p||it?.p);return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${k!=null?`<span class="mut">ca. ${kr(k)}</span>`:''}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
@@ -443,6 +447,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
   const it=store.items[id];if(it){it.own=true;delete it.trade}else setCat({...c,dex:d},'have');
+  {const x=store.items[id];if(x){if(BP.v){x.v=BP.v;if(BP.v==='1st')x.ed1=true}x.p=forVar(x.p||c.d?.p,x.v);if(!x.p?.vars)queuePrice([id])}}
   store.binder={...(store.binder||{}),[d]:id};save();$('#modal').classList.remove('open');binRerender()}
 
 document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[data-binrm]');if(!b)return;e.stopPropagation();
@@ -451,6 +456,11 @@ document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[d
   x.own=false;delete x.trade;delete x.owner;if(store.binder?.[d]===id)delete store.binder[d];
   if(!x.cat){if(store.heart?.[d]===id)delete store.heart[d];delete store.items[id]}
   save();binRerender()},true);
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bpv]');if(!b||KID)return;e.stopPropagation();BP.v=b.dataset.bpv;drawBinPick()},true);
+document.addEventListener('change',e=>{const id=e.target.dataset?.var;if(id==null||KID)return;e.stopPropagation();const x=store.items[id];if(!x)return;const v=e.target.value;
+  if(v)x.v=v;else delete x.v;if(v==='1st')x.ed1=true;else if(x.ed1&&v&&v!=='1st'&&!ED1_SETS.includes(x.setId))delete x.ed1;
+  x.p=forVar(x.p,x.v);if(!x.p?.vars){queuePrice([id])}save();const y=scrollY;if($('.binwrap'))binRerender();else if($('.list'))showList();scrollTo(0,y)},true);
 let bpT;
 document.addEventListener('input',e=>{if(e.target.id!=='bpq')return;clearTimeout(bpT);bpT=setTimeout(()=>{BP.q=e.target.value;drawBinPick()},250)},true);
 document.addEventListener('change',e=>{if(e.target.id==='bpkeep'){e.stopPropagation();BP.keep=e.target.checked}},true);
@@ -486,9 +496,9 @@ const pTag=k=>k!=null?`<span class="bp">ca. ${kr(k)}</span>`:'';
 function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s}`,sp=showP(ro);
   if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${ro?'':`<button class="binadd" data-binadd="${d}" title="Tilføj et kort, I har">+</button>`}${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
   const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${varTag(x)}${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+varSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
 function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
 function binderHTML(ro){
   const{slot,extra}=binderData(),NM={};species.forEach(s=>NM[s.dex]=s.name);
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
@@ -699,6 +709,18 @@ const pic=(c,q='low',extra='')=>{
   return`<img ${extra} src="${esc(list[0])}"${list.length>1?` data-fb="${esc(list.slice(1).join('|'))}"`:''} alt="${esc(c.n)}">`};
 
 /* details & prices */
+/* varianter: normal, reverse holo, holo, 1st edition */
+const VARL={normal:'Normal',reverse:'Reverse holo',holo:'Holo','1st':'1st Edition'};
+function tpVars(tp,getv){const o={};for(const[k,v]of Object.entries(tp||{})){if(!v||typeof v!=='object')continue;const m=getv(v);if(m==null)continue;const K=/^1st/i.test(k)?'1st':/reverse/i.test(k)?'reverse':/holo/i.test(k)?'holo':'normal';if(o[K]==null)o[K]=m}return o}
+const forVar=(p,v)=>{if(!p||!p.vars)return p;const b=p.base||{usd:p.usd,eur:p.eur};if(!v)return{...p,usd:b.usd,eur:b.eur,base:b,var:''};const u=p.vars[v]??null;return{...p,base:b,var:v,usd:u,eur:v==='reverse'?(p.eurRev??null):b.eur}};
+function availVars(id){const x=store.items[id],dv=DET[id]?.vars,o=[];
+  if(dv){if(dv.normal)o.push('normal');if(dv.reverse)o.push('reverse');if(dv.holo)o.push('holo');if(dv.firstEdition)o.push('1st')}
+  const pv=x?.p?.vars;if(pv)for(const k of Object.keys(pv))if(!o.includes(k))o.push(k);
+  if(x?.v&&!o.includes(x.v))o.push(x.v);
+  return o.length?o.sort((a,b)=>Object.keys(VARL).indexOf(a)-Object.keys(VARL).indexOf(b)):Object.keys(VARL)}
+const varSel=x=>`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
+const varTag=x=>x?.v&&x.v!=='normal'?`<span class="tg vtag">${esc(VARL[x.v]||x.v)}</span>`:'';
+
 function priceOf(d,ed1){
   const cm=d?.pricing?.cardmarket||null,tp=d?.pricing?.tcgplayer||null;
   const eur=cm?(cm.trend??cm.avg??cm['trend-holo']??cm['avg-holo']??cm.avg30??null):null;
@@ -706,13 +728,13 @@ function priceOf(d,ed1){
   if(tp){const keys=Object.keys(tp).filter(k=>tp[k]&&typeof tp[k]==='object');
     const order=ed1?keys.sort((a,b)=>(b.startsWith('1st')?1:0)-(a.startsWith('1st')?1:0)):keys.sort((a,b)=>(a.startsWith('1st')?1:0)-(b.startsWith('1st')?1:0));
     for(const k of order){const v=tp[k].marketPrice??tp[k].midPrice;if(v!=null){usd=v;usdKey=k;break}}}
-  return{eur,low:cm?.low??null,avg30:cm?.avg30??null,usd,usdKey,upd:cm?.updated||tp?.updated||null};
+  return{eur,low:cm?.low??null,avg30:cm?.avg30??null,usd,usdKey,upd:cm?.updated||tp?.updated||null,vars:tpVars(tp,v=>v.marketPrice??v.midPrice),eurRev:cm?(cm['trend-holo']??cm['avg-holo']??null):null};
 }
 /* Prisreference: TCGplayer-markedspris (kun engelske kort). Cardmarket-trend blander alle sprog og bruges kun, hvis TCGplayer mangler. */
 const krOf=p=>{if(!p)return null;if(p.usd>0)return p.usd*USD;if(p.eur>0)return p.eur*EUR;return null};
 const srcOf=p=>!p?'':p.usd>0?'engelsk markedspris (TCGplayer)':p.eur>0?'Cardmarket, alle sprog':'';
 const isEd1=it=>!!it&&(it.ed1||ED1_SETS.includes(it.setId));
-function compact(d){return{types:d.types||[],rarity:d.rarity||'',ill:d.illustrator||'',cat:d.category||'',p:priceOf(d),hp:d.hp||null}}
+function compact(d){return{types:d.types||[],rarity:d.rarity||'',ill:d.illustrator||'',cat:d.category||'',p:priceOf(d),hp:d.hp||null,vars:d.variants||null}}
 async function detail(id,fresh){
   if(!fresh&&DET[id])return DET[id];
   if(!fresh){const c=await idb.get('d:'+id);if(c&&Date.now()-c.ts<7*864e5){DET[id]=c;return c}}
@@ -726,7 +748,7 @@ let EXTRA={};
 function priceOfP(k){
   const cm=k?.cardmarket?.prices||null,tp=k?.tcgplayer?.prices||null;let usd=null,usdKey='';
   if(tp)for(const[key,v]of Object.entries(tp)){const m=v?.market??v?.mid;if(m!=null){usd=m;usdKey=key;break}}
-  return{eur:cm?(cm.trendPrice??cm.averageSellPrice??null):null,low:cm?.lowPrice??null,avg30:cm?.avg30??null,usd,usdKey,upd:k?.cardmarket?.updatedAt||k?.tcgplayer?.updatedAt||null};
+  return{eur:cm?(cm.trendPrice??cm.averageSellPrice??null):null,low:cm?.lowPrice??null,avg30:cm?.avg30??null,usd,usdKey,upd:k?.cardmarket?.updatedAt||k?.tcgplayer?.updatedAt||null,vars:tpVars(tp,v=>v.market??v.mid),eurRev:cm?(cm.reverseHoloTrend??cm.reverseHoloAvg30??null):null};
 }
 const ordFor=d=>{if(!d)return 1e6;let n=0;for(const s of Object.values(SETS))if((s.date||'9999')<=d)n++;return n-.5};
 function fromPT(k,dex){
@@ -764,7 +786,7 @@ const pq=[];let pqRun=false,pqDone=0;
 function queuePrice(ids){ids.forEach(id=>{if(!pq.includes(id))pq.push(id)});if(!pqRun)runPQ()}
 async function runPQ(){
   pqRun=true;pqDone=0;
-  const work=async()=>{while(pq.length){const id=pq.shift();try{const it=store.items[id];if(id.startsWith('ptcg:')){const r=await get(`${PT}/cards/${encodeURIComponent(id.slice(5))}`);if(it){it.p=priceOfP(r.data);it.pts=Date.now()}}else{const d=await detail(id,true);if(it){it.p=priceOf(d.raw,isEd1(it));it.pts=Date.now();if(pqDone%20===0)save()}}}catch(e){}pqDone++;prog(`Henter priser til din liste: ${pqDone} færdige, ${pq.length} i kø`,0,'prog2')}};
+  const work=async()=>{while(pq.length){const id=pq.shift();try{const it=store.items[id];if(id.startsWith('ptcg:')){const r=await get(`${PT}/cards/${encodeURIComponent(id.slice(5))}`);if(it){it.p=forVar(priceOfP(r.data),it.v);it.pts=Date.now()}}else{const d=await detail(id,true);if(it){it.p=forVar(priceOf(d.raw,isEd1(it)),it.v);it.pts=Date.now();if(pqDone%20===0)save()}}}catch(e){}pqDone++;prog(`Henter priser til din liste: ${pqDone} færdige, ${pq.length} i kø`,0,'prog2')}};
   await Promise.all([work(),work(),work(),work()]);
   save();prog(null,0,'prog2');pqRun=false;
   if($('.list'))showList();
@@ -875,7 +897,7 @@ async function zoom(id){
     <div style="display:flex;gap:8px"><input id="ownImg" type="url" placeholder="https://…" value="${esc(store.imgs?.[id]||'')}" style="flex:1"><button data-ownimg>Gem</button></div></details>
     <button data-close style="margin-top:6px">Luk</button></div>`};
   draw(c.d,c.d?.p);
-  try{const d=await detail(id,true);const p=priceOf(d.raw,isEd1(store.items[id]||c));if(store.items[id]){store.items[id].p=p;store.items[id].pts=Date.now();save()}if($('#box').dataset.id===id)draw(d,p)}catch(e){}
+  try{const d=await detail(id,true);const p=forVar(priceOf(d.raw,isEd1(store.items[id]||c)),store.items[id]?.v);if(store.items[id]){store.items[id].p=p;store.items[id].pts=Date.now();save()}if($('#box').dataset.id===id)draw(d,p)}catch(e){}
 }
 function links(c){
   const q=encodeURIComponent(c.n);
@@ -931,11 +953,11 @@ const ED1SET=['base1','base2','base3','base5','gym1','gym2','neo1','neo2','neo3'
 function dkLine(x){const d=dkFor(x.id);if(!d)return `<div class="meta">${ED1SET.includes(x.setId)?'Ikke i 1st Edition i de danske butikker lige nu':'Ikke i de danske butikker lige nu'}</div>`;const v=dkVerdict(d),rest=d.offers.filter(o=>o!==d.best);
   return `<div class="dk"><span class="mut">Køb i DK:</span> <b>${dkOffer(d.best)}</b> <span class="tg" style="background:${v[1]}">${esc(v[0])}</span>${rest.length?`<details><summary class="mut">${rest.length} andre tilbud</summary>${rest.map(o=>`<div>${dkOffer(o)}</div>`).join('')}</details>`:''}</div>`}
 function liHTML(x,spName){const k=krOf(x.p);return `<div class="li" data-id="${esc(x.id)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<span></span>'}
-    <div><h3>${esc(x.n)}${x.ed1?' <span class="mut" style="font-size:13px">1st Edition</span>':''}</h3><div class="meta">${x.dex?`#${x.dex} ${esc(spName(x.dex))} · `:''}${esc(x.set)} ${esc(date(x))} · #${esc(x.no)}</div>
+    <div><h3>${esc(x.n)}${x.ed1&&x.v!=='1st'?' <span class="mut" style="font-size:13px">1st Edition</span>':''} ${varTag(x)}</h3><div class="meta">${x.dex?`#${x.dex} ${esc(spName(x.dex))} · `:''}${esc(x.set)} ${esc(date(x))} · #${esc(x.no)}</div>
     <div class="meta">${x.p?`Engelsk (TCGplayer) ${x.p.usd>0?'$ '+x.p.usd.toFixed(2)+(isEd1(x)&&!/^1st/.test(x.p.usdKey||'')?' (ikke 1st Ed.)':''):'–'} · Cardmarket ${x.p.eur>0?'€ '+x.p.eur.toFixed(2):'–'} (alle sprog) · hentet ${new Date(x.pts).toLocaleDateString('da-DK')}`:pq.includes(x.id)?'Henter pris …':'Ingen pris endnu'}</div>
     ${x.own?'':dkLine(x)}
     <div class="links">${links(x)}</div></div>
-    <div class="right"><span class="big">${k!=null?'ca. '+kr(k):'–'}</span>${heartBtn(x)}<button class="ownb${x.own?' on':''}" data-own="${esc(x.id)}">${x.own?'✓ Har':'Har'}</button>${x.own?`<select class="owsel" data-owner="${esc(x.id)}" title="Hvem ejer kortet">${[['','Fælles'],['daniel','Daniel'],['svend','Svend'],['holger','Holger']].map(([v,l])=>`<option value="${v}"${(x.owner||'')===v?' selected':''}>${l}</option>`).join('')}</select>`:''}<select data-move="${esc(x.id)}">${['dream','p2','fill'].map(c=>`<option value="${c}"${c===x.cat?' selected':''}>${esc(CATS[c])}</option>`).join('')}<option value=""${!x.cat?' selected':''}>Ingen prioritet</option><option value="__del">Fjern fra listen</option></select></div></div>`}
+    <div class="right"><span class="big">${k!=null?'ca. '+kr(k):'–'}</span>${varSel(x)}${heartBtn(x)}<button class="ownb${x.own?' on':''}" data-own="${esc(x.id)}">${x.own?'✓ Har':'Har'}</button>${x.own?`<select class="owsel" data-owner="${esc(x.id)}" title="Hvem ejer kortet">${[['','Fælles'],['daniel','Daniel'],['svend','Svend'],['holger','Holger']].map(([v,l])=>`<option value="${v}"${(x.owner||'')===v?' selected':''}>${l}</option>`).join('')}</select>`:''}<select data-move="${esc(x.id)}">${['dream','p2','fill'].map(c=>`<option value="${c}"${c===x.cat?' selected':''}>${esc(CATS[c])}</option>`).join('')}<option value=""${!x.cat?' selected':''}>Ingen prioritet</option><option value="__del">Fjern fra listen</option></select></div></div>`}
 function showList(){
   const items=Object.entries(store.items).map(([id,x])=>({id,...x}));
   const sumOf=k=>items.filter(x=>inCat(x,k)).reduce((a,x)=>a+(krOf(x.p)||0),0);
