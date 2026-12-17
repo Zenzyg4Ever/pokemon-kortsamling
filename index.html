@@ -180,7 +180,7 @@ body:not(.kid) .kidb{display:none}.kidb.on{background:var(--ink);color:var(--bg)
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 <input type="file" id="impFile" accept="application/json" hidden>
 
-<script>
+<script>addEventListener("hashchange",()=>location.reload());
 {
 const API='https://api.tcgdex.net/v2/en';
 const EUR=7.46, USD=6.5;
@@ -302,7 +302,7 @@ async function kidZoom(id){
     <button data-close style="margin-top:10px">Luk</button></div>`};
   draw(c.d||DET[id]);try{const d=await detail(id);if($('#box').dataset.id===id)draw(d)}catch(e){}
 }
-function kidTile(x,extra=''){const it=store.items[x.id];return `<div class="dx${it?.own?' own':''}"><div class="dn">#${String(x.dex).padStart(4,'0')} ${esc(species.find(s=>s.dex===x.dex)?.name||x.n)}</div>${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}<div class="s">${esc(x.set||'')}</div><div class="pr" style="display:flex">${extra}${it?.own?`<span class="tg" style="background:${it.owner?PCOL[it.owner]:'var(--have)'}">✓ ${esc(ownerTxt(it))}</span>`:''}</div></div>`}
+function kidTile(x,extra=''){const it=store.items[x.id];return `<div class="dx${it?.own?' own':''}"><div class="dn">#${String(x.dex).padStart(4,'0')} ${esc(species.find(s=>s.dex===x.dex)?.name||x.n)}</div>${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}<div class="s">${esc(x.set||'')}</div><div class="kpr" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px">${extra}${it?.own?`<span class="tg" style="background:${it.owner?PCOL[it.owner]:'var(--have)'}">✓ ${esc(ownerTxt(it))}</span>`:''}</div></div>`}
 let kidF='all';
 function kidView(tab){
   kidTab=tab;if(tab==='pick'&&!LOCK[USER]){restoreMain();return}
@@ -518,7 +518,7 @@ function setCat(c,cat){
 }
 function counts(){
   const v=Object.values(store.items);for(const k in CATS)if($('#c-'+k))$('#c-'+k).textContent=v.filter(x=>inCat(x,k)).length;
-  const cn=$('#covN');if(KID&&species.length&&cn){cn.textContent=`${Object.keys(PICKS[USER]).length} / ${species.length}`;return}if(species.length&&cn){const cov=new Set(v.map(x=>x.dex).filter(Boolean));cn.textContent=`${cov.size} / ${species.length}`}
+  const cn=$('#covN');if(KID&&species.length&&cn){cn.textContent=`${Object.keys(PICKS[USER]).length} / ${USER==='holger'?species.filter(p=>holgerCount(p.dex)>0).length:species.length}`;return}if(species.length&&cn){const cov=new Set(v.map(x=>x.dex).filter(Boolean));cn.textContent=`${cov.size} / ${species.length}`}
 }
 
 /* Pokédex list */
