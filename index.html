@@ -138,6 +138,15 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .vtag{background:#7d5fd6!important;color:#fff}.tg.vtag{display:inline-block}
 .varsel{font-size:12px;padding:3px 5px;max-width:100%}
 .bpv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.bpv button.on{background:var(--have);color:#fff;border-color:var(--have)}
+.limg{display:block;width:64px;position:relative}@media(max-width:600px){.limg{width:52px}}
+.vimg{position:relative;isolation:isolate}
+.vimg::after{content:'';position:absolute;pointer-events:none;border-radius:inherit;mix-blend-mode:color-dodge;opacity:.55;background:linear-gradient(115deg,transparent 20%,#ff6ad5 30%,#c774e8 38%,#ad8cff 45%,#8795e8 52%,#94d0ff 60%,#9effa5 68%,#fff59e 76%,transparent 86%);background-size:250% 250%;animation:vshine 4s linear infinite}
+.v-reverse::after{inset:0;-webkit-mask:linear-gradient(#000,#000) ,linear-gradient(#000,#000);-webkit-mask:radial-gradient(ellipse 42% 21% at 50% 30%,transparent 98%,#000 100%);mask:radial-gradient(ellipse 42% 21% at 50% 30%,transparent 98%,#000 100%)}
+.v-holo::after{left:9%;right:9%;top:10%;height:38%;opacity:.7}
+.v-1st::before{content:'1st';position:absolute;z-index:2;left:6%;bottom:40%;font:800 10px/1 system-ui;color:#111;background:#fff;border:2px solid #111;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #0006}
+.limg.v-1st::before{width:18px;height:18px;font-size:8px;border-width:1.5px}
+@keyframes vshine{0%{background-position:0% 0%}100%{background-position:250% 250%}}
+@media (prefers-reduced-motion:reduce){.vimg::after{animation:none}}
 </style>
 </head>
 <body>
@@ -496,9 +505,9 @@ const pTag=k=>k!=null?`<span class="bp">ca. ${kr(k)}</span>`:'';
 function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s}`,sp=showP(ro);
   if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${ro?'':`<button class="binadd" data-binadd="${d}" title="Tilføj et kort, I har">+</button>`}${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
   const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${varTag(x)}${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+varSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${varTag(x)}${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+varSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
 function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
-  return `<div class="bs got" style="border-color:${col}"><div class="bimg">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
+  return `<div class="bs got" style="border-color:${col}"><div class="bimg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
 const VQ=new Set();
 function binderHTML(ro){
   if(!ro&&!KID){const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
@@ -721,6 +730,7 @@ function availVars(id){const x=store.items[id],dv=DET[id]?.vars,o=[];
   if(x?.v&&!o.includes(x.v))o.push(x.v);
   return o.length?o.sort((a,b)=>Object.keys(VARL).indexOf(a)-Object.keys(VARL).indexOf(b)):Object.keys(VARL)}
 const varSel=x=>`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
+const vcls=x=>x?.v&&x.v!=='normal'?' vimg v-'+x.v:'';
 const varTag=x=>x?.v&&x.v!=='normal'?`<span class="tg vtag">${esc(VARL[x.v]||x.v)}</span>`:'';
 
 function priceOf(d,ed1){
@@ -954,7 +964,7 @@ const dkOffer=o=>`<a href="${esc(o.url)}" target="_blank" rel="noopener">${Strin
 const ED1SET=['base1','base2','base3','base5','gym1','gym2','neo1','neo2','neo3','neo4'];
 function dkLine(x){const d=dkFor(x.id);if(!d)return `<div class="meta">${ED1SET.includes(x.setId)?'Ikke i 1st Edition i de danske butikker lige nu':'Ikke i de danske butikker lige nu'}</div>`;const v=dkVerdict(d),rest=d.offers.filter(o=>o!==d.best);
   return `<div class="dk"><span class="mut">Køb i DK:</span> <b>${dkOffer(d.best)}</b> <span class="tg" style="background:${v[1]}">${esc(v[0])}</span>${rest.length?`<details><summary class="mut">${rest.length} andre tilbud</summary>${rest.map(o=>`<div>${dkOffer(o)}</div>`).join('')}</details>`:''}</div>`}
-function liHTML(x,spName){const k=krOf(x.p);return `<div class="li" data-id="${esc(x.id)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<span></span>'}
+function liHTML(x,spName){const k=krOf(x.p);return `<div class="li" data-id="${esc(x.id)}"><span class="limg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||''}</span>
     <div><h3>${esc(x.n)}${x.ed1&&x.v!=='1st'?' <span class="mut" style="font-size:13px">1st Edition</span>':''} ${varTag(x)}</h3><div class="meta">${x.dex?`#${x.dex} ${esc(spName(x.dex))} · `:''}${esc(x.set)} ${esc(date(x))} · #${esc(x.no)}</div>
     <div class="meta">${x.p?`Engelsk (TCGplayer) ${x.p.usd>0?'$ '+x.p.usd.toFixed(2)+(isEd1(x)&&!/^1st/.test(x.p.usdKey||'')?' (ikke 1st Ed.)':''):'–'} · Cardmarket ${x.p.eur>0?'€ '+x.p.eur.toFixed(2):'–'} (alle sprog) · hentet ${new Date(x.pts).toLocaleDateString('da-DK')}`:pq.includes(x.id)?'Henter pris …':'Ingen pris endnu'}</div>
     ${x.own?'':dkLine(x)}
