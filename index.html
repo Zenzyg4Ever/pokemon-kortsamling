@@ -57,6 +57,55 @@ body.holger #q,body.holger #onlyMissing,body.holger #onlyMissing+*,body.holger l
 .bfbar input[type=search]{flex:1 1 200px;max-width:260px}.bfbar select{flex:0 1 auto}
 .bfp{display:flex;gap:6px;align-items:center;font-size:14px;padding:0 6px}.bfp input{min-height:auto}
 .bs .bp{font-weight:600;font-size:clamp(10px,1.3vw,12px)}.bs.ph .bp{font-weight:500}
+
+/* ===== børnetema ===== */
+body.kid{--bg:#12163a;--panel:#1d2357;--ink:#fff;--mut:#aeb6ff;--line:#3a4290;--hi:#2c336f;--kc:#ffcc00;color-scheme:dark;
+  font-family:'Baloo 2',ui-rounded,'SF Pro Rounded',system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 600px at 80% -10%,#5b2bbd66,transparent 60%),radial-gradient(900px 500px at -10% 30%,#0fb5c855,transparent 60%),
+  radial-gradient(1.5px 1.5px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 120px 80px,#fff8,transparent),radial-gradient(1.5px 1.5px at 200px 160px,#fff7,transparent),radial-gradient(1px 1px at 60px 200px,#fff9,transparent),#12163a;
+  background-size:auto,auto,240px 240px,240px 240px,240px 240px,240px 240px,auto;background-attachment:fixed}
+body.svend{--kc:#ff8a2a}body.holger{--kc:#2ee6c8}
+body.kid h1,body.kid h2,body.kid h3{font-family:inherit;font-stretch:100%;letter-spacing:.2px}
+body.kid .top{background:linear-gradient(90deg,#1b1f52ee,#2a1f6aee);backdrop-filter:blur(8px);border-bottom:3px solid var(--kc);box-shadow:0 4px 20px #0006}
+body.kid .top h1{font-size:28px;background:linear-gradient(90deg,#ffe066,var(--kc));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #0008)}
+body.kid .top h1::before{content:'⚡ ';-webkit-text-fill-color:initial}
+body.kid button,body.kid select,body.kid input{border-radius:999px;font-family:inherit;font-weight:700}
+body.kid button{background:#2a3175;color:#fff;border:2px solid #4a53a8}
+body.kid button.on,body.kid .kidb.on,body.kid .tabs button.on{background:linear-gradient(180deg,#ffe066,#ffb703);color:#2b1700;border-color:#ffd23f;box-shadow:0 4px 0 #b37400}
+body.kid #kDone{background:linear-gradient(180deg,#3ee07a,#1f9d55)!important;color:#fff!important;border-color:#5ff59a!important;box-shadow:0 4px 0 #11683a}
+body.kid #syncS{color:var(--mut)}
+body.kid .sum>div{background:#ffffff12;border:2px solid #ffffff22;border-radius:18px;backdrop-filter:blur(4px)}
+body.kid .sum b{font-size:26px}
+body.kid .gh{font-size:28px;color:#ffe066;text-shadow:0 3px 0 #0007}
+body.kid .bind{background:linear-gradient(180deg,#262d6c,#1c2258);box-shadow:inset 0 2px 10px #0006,0 0 0 3px #ffffff14}
+body.kid .bs{background:#232a66;border-color:#3d4699;border-radius:14px}
+body.kid .bs.ph{background:#1a1f50;border-color:#3d4699}
+body.kid .bs.ph img{filter:grayscale(1) brightness(1.6);opacity:.28}
+body.kid .bs.got{box-shadow:0 0 0 2px #fff2,0 6px 18px #0007,0 0 18px color-mix(in srgb,var(--kc) 30%,transparent)}
+body.kid .bs .bimg{background:#151a45}
+body.kid details.binx{background:#1d2357;border-color:#3a4290}
+body.kid .row{border-radius:14px}
+body.kid .modal .box,body.kid #box{background:#1d2357;color:#fff;border:3px solid var(--kc);border-radius:24px}
+/* Holgers vælger */
+body.kid .hs .hshead{background:linear-gradient(135deg,#ffffff14,#ffffff05);border:2px solid #ffffff22;border-radius:28px;padding:10px 20px}
+body.kid .hshead img{width:130px;height:130px;filter:drop-shadow(0 8px 14px #0009);animation:hsbob 2.4s ease-in-out infinite}
+@keyframes hsbob{50%{transform:translateY(-8px) rotate(-3deg)}}
+body.kid .hshead h2{font-size:clamp(34px,6vw,56px);background:linear-gradient(180deg,#fff6a8,#ffcc00 60%,#ff9e00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #6b3d00)}
+body.kid .hsprog{height:16px;background:#0006;border:2px solid #ffffff33;width:320px}
+body.kid .hsprog span{background:linear-gradient(90deg,#ff5e7e,#ffcc00,#2ee6c8,#6c8cff);border-radius:9px}
+body.kid .hstip{font-size:26px;text-align:center;font-weight:700}
+body.kid .hsc{background:#ffffff0d;border:5px solid #ffffff1c;box-shadow:0 10px 24px #0008;transition:transform .18s,box-shadow .18s}
+body.kid .hsc:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:0 14px 30px #000a,0 0 24px #ffcc0055}
+body.kid .hsc.on{border-color:#ffcc00;box-shadow:0 0 0 4px #ffcc0055,0 0 40px #ffcc00aa;animation:hspop .5s ease}
+@keyframes hspop{0%{transform:scale(1)}40%{transform:scale(1.12) rotate(2deg)}100%{transform:scale(1.04)}}
+body.kid .hsnav button{width:104px;height:104px;font-size:48px;border:5px solid #fff;box-shadow:0 8px 0 #0005,0 12px 26px #0007}
+body.kid .hsback{background:radial-gradient(circle at 35% 30%,#ff7a8c,#d7263d 60%,#9e1022)}
+body.kid .hsfwd{background:radial-gradient(circle at 35% 30%,#6cf0a0,#1f9d55 60%,#0f6b37)}
+body.kid .hsnav button:active{transform:translateY(4px);box-shadow:0 4px 0 #0005}
+.hsburst{position:fixed;pointer-events:none;font-size:34px;z-index:99;animation:hsfly .8s ease-out forwards}
+@keyframes hsfly{to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(200deg);opacity:0}}
+.hsyay{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(46px,9vw,90px);font-weight:900;color:#ffcc00;-webkit-text-stroke:3px #6b3d00;pointer-events:none;z-index:98;animation:hsyay .7s ease-out forwards;font-family:'Baloo 2',system-ui,sans-serif}
+@keyframes hsyay{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}40%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
 </style>
 </head>
 <body>
@@ -428,7 +477,9 @@ document.addEventListener('click',e=>{if(USER!=='holger')return;
   const p=e.target.closest('[data-hspick]');if(p){e.stopPropagation();if(hsBusy||LOCK.holger)return;const dex=hsList()[hsIdx],c=merged(dex).find(x=>x.id===p.dataset.hspick);if(!c)return;
     if(PICKS.holger[dex]?.[0]?.id!==c.id)setPick(c,0,dex);
     document.querySelectorAll('.hsc').forEach(b=>b.classList.toggle('on',b===p));hsBusy=true;
-    setTimeout(()=>{hsBusy=false;hsGo(1)},650)}
+    {const r=p.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;['⭐','✨','💛','⚡','🌟','✨','⭐','💫'].forEach((e,i)=>{const el=document.createElement('div');el.className='hsburst';el.textContent=e;const a=i/8*Math.PI*2;el.style.left=cx+'px';el.style.top=cy+'px';el.style.setProperty('--dx',Math.cos(a)*160+'px');el.style.setProperty('--dy',Math.sin(a)*160+'px');document.body.appendChild(el);setTimeout(()=>el.remove(),900)});
+     const y=document.createElement('div');y.className='hsyay';y.textContent=['Sejt!','Super!','Wow!','Fedt valg!','Yes!'][Math.floor(Math.random()*5)];document.body.appendChild(y);setTimeout(()=>y.remove(),800)}
+    setTimeout(()=>{hsBusy=false;hsGo(1)},850)}
 },true);
 
 function kidTile(x,extra=''){const it=store.items[x.id];return `<div class="dx${it?.own?' own':''}"><div class="dn">#${String(x.dex).padStart(4,'0')} ${esc(species.find(s=>s.dex===x.dex)?.name||x.n)}</div>${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}<div class="s">${esc(x.set||'')}</div><div class="kpr" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px">${extra}${it?.own?`<span class="tg" style="background:${it.owner?PCOL[it.owner]:'var(--have)'}">✓ ${esc(ownerTxt(it))}</span>`:''}</div></div>`}
@@ -453,7 +504,7 @@ function kidDoneAsk(){$('#modal').classList.add('open');$('#box').className='box
   const n=Object.keys(PICKS[USER]).length;
   $('#box').innerHTML=`<h3>Er du færdig, ${esc(PEOPLE[USER])}?</h3><p>Du har valgt kort til ${n} Pokémon. Når du trykker <b>Ja, jeg er færdig</b>, bliver dine valg låst, og du kan ikke ændre dem mere. Far kan låse op igen.</p><button data-kdone="1" style="background:var(--have);color:#fff;border-color:var(--have)">Ja, jeg er færdig</button><button data-close>Nej, jeg vil vælge mere</button>`}
 async function kidDone(){$('#modal').classList.remove('open');if(syncPending)await pushSync();try{await rpc('kort_lock',{tok:TOKEN,target:USER,val:true});LOCK[USER]=true;syncS('Dine valg er gemt og låst')}catch(e){syncS('Kunne ikke låse – prøv igen');return}kidView('coll')}
-function setupFamilyUI(){if(USER==='holger'){document.body.classList.add('holger');const l=document.getElementById('onlyMissing')?.parentElement;if(l)l.style.display='none'}
+function setupFamilyUI(){if(KID){document.body.classList.add(USER);const lf=document.createElement('link');lf.rel='stylesheet';lf.href='https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap';document.head.appendChild(lf)}if(USER==='holger'){document.body.classList.add('holger');const l=document.getElementById('onlyMissing')?.parentElement;if(l)l.style.display='none'}
   if(!KID){return}
   document.body.classList.add('kid');
   $('.top h1').textContent=`${PEOPLE[USER]}s Pokémon-kort`;
