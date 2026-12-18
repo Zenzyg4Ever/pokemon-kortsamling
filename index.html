@@ -147,6 +147,7 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .limg.v-1st::before{width:18px;height:18px;font-size:8px;border-width:1.5px}
 @keyframes vshine{0%{background-position:0% 0%}100%{background-position:250% 250%}}
 @media (prefers-reduced-motion:reduce){.vimg::after{animation:none}}
+.bpp{font-weight:700;font-size:13px}.bpvl{font-size:11px;color:var(--mut);line-height:1.3}
 </style>
 </head>
 <body>
@@ -439,7 +440,19 @@ const typeSel=(attr,cur)=>`<select ${attr}><option value="">Alle typer</option>$
 let listType='';
 /* ---- + / skift kort i mapperne ---- */
 let BP={dex:0,replace:null,q:'',keep:false,v:''};
-function binPick(dex,replace){BP={dex:+dex,replace:replace||null,q:'',keep:false,v:''};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawBinPick();
+const bpP=c=>{const d=DET[c.id];return d?.p?.vars?d.p:(c.d?.p?.vars?c.d.p:(d?.p||c.d?.p||store.items[c.id]?.p||null))};
+function bpPrice(c){const p=bpP(c);if(!p)return BPL.has(c.id)?'<span class="mut">henter pris …</span>':'<span class="mut">ingen pris</span>';
+  if(BP.v){if(!p.vars)return '<span class="mut">ingen variantpris</span>';const k=krOf(forVar(p,BP.v));return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:`<span class="mut">findes ikke som ${esc(VARL[BP.v])}</span>`}
+  const vs=Object.entries(p.vars||{}).filter(([,v])=>v>0);
+  if(!vs.length){const k=krOf(p);return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:'<span class="mut">ingen pris</span>'}
+  const ks=vs.map(([,v])=>v*USD),lo=Math.min(...ks),hi=Math.max(...ks);
+  return `<span class="bpp">${lo===hi||kr(lo)===kr(hi)?'ca. '+kr(lo):kr(lo)+' – '+kr(hi)}</span><span class="bpvl">${vs.map(([k,v])=>`${esc(VARL[k]||k)}: ${kr(v*USD)}`).join(' · ')}</span>`}
+const BPL=new Set();
+async function bpLoadPrices(dex){const cs=merged(dex).filter(c=>!c.id.startsWith('ptcg:')&&!DET[c.id]?.p?.vars);cs.forEach(c=>BPL.add(c.id));let last=0;
+  const tick=()=>{if(BP.dex===dex&&$('#modal').classList.contains('open')&&Date.now()-last>600){last=Date.now();drawBinPick()}};
+  const work=async()=>{while(cs.length){const c=cs.shift();try{let d=await detail(c.id);if(!d?.p?.vars)await detail(c.id,true)}catch(e){}BPL.delete(c.id);tick()}};
+  await Promise.all([work(),work(),work(),work(),work(),work()]);last=0;tick()}
+function binPick(dex,replace){BP={dex:+dex,replace:replace||null,q:'',keep:false,v:''};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawBinPick();bpLoadPrices(+dex);
   if(!EXTRA[dex])loadExtra(dex).then(()=>{if(BP.dex===+dex&&$('#modal').classList.contains('open'))drawBinPick()})}
 function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=norm(BP.q.trim());
   const all=merged(d).filter(c=>!c.d||!c.d.cat||c.d.cat==='Pokemon');
@@ -451,7 +464,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
   <div class="bpv"><span class="mut">Variant af det kort I har:</span>${[['','Ved ikke'],...Object.entries(VARL)].map(([k,l])=>`<button class="sm${BP.v===k?' on':''}" data-bpv="${k}">${l}</button>`).join('')}</div>
   <input type="search" id="bpq" placeholder="Søg på sæt, nummer, år eller sjældenhed" value="${esc(BP.q)}">
   <p class="mut" style="margin:6px 0">${cs.length} af ${all.length} kort${EXTRA[d]?'':' · henter flere …'}</p>
-  <div class="bpg">${cs.map(c=>{const it=store.items[c.id],k=krOf(c.d?.p||it?.p);return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${k!=null?`<span class="mut">ca. ${kr(k)}</span>`:''}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
+  <div class="bpg">${cs.map(c=>{const it=store.items[c.id];return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${bpPrice(c)}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
   if(ins){const n=$('#bpq');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
