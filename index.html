@@ -444,7 +444,7 @@ const bpP=c=>{const d=DET[c.id];return d?.p?.vars?d.p:(c.d?.p?.vars?c.d.p:(d?.p|
 function bpPrice(c){const p=bpP(c);if(!p)return BPL.has(c.id)?'<span class="mut">henter pris …</span>':'<span class="mut">ingen pris</span>';
   const sp=isSpecial(c.id)||SPEC_RAR.has(rarN(c))||/(^|\s)(V|VMAX|VSTAR|GX|EX|ex|BREAK)(\s|$)/.test(c.n||'');
   if(sp){const k=krOf(p.base?{...p,usd:p.base.usd,eur:p.base.eur}:p);return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:'<span class="mut">ingen pris</span>'}
-  if(BP.v){if(!p.vars)return '<span class="mut">ingen variantpris</span>';const k=krOf(forVar(p,BP.v));return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:`<span class="mut">findes ikke som ${esc(VARL[BP.v])}</span>`}
+  if(BP.v){if(!p.vars&&pcVarPrice(c,BP.v)==null)return '<span class="mut">ingen variantpris</span>';const k=krOf(forVar(p,BP.v,c));return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:`<span class="mut">findes ikke som ${esc(VARL[BP.v])}</span>`}
   const vs=Object.entries(p.vars||{}).filter(([,v])=>v>0);
   if(!vs.length){const k=krOf(p);return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:'<span class="mut">ingen pris</span>'}
   const ks=vs.map(([,v])=>v*USD),lo=Math.min(...ks),hi=Math.max(...ks);
@@ -471,7 +471,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
   const it=store.items[id];if(it){it.own=true;delete it.trade}else setCat({...c,dex:d},'have');
-  {const x=store.items[id];if(x){const spc=isSpecial(id)||SPEC_RAR.has(rarN(c));if(spc){delete x.v}if(BP.v&&!spc){x.v=BP.v;if(BP.v==='1st')x.ed1=true}x.p=forVar(x.p||c.d?.p,x.v);if(!x.p?.vars)queuePrice([id])}}
+  {const x=store.items[id];if(x){const spc=isSpecial(id)||SPEC_RAR.has(rarN(c));if(spc){delete x.v}if(BP.v&&!spc){x.v=BP.v;if(BP.v==='1st')x.ed1=true}x.p=forVar(x.p||c.d?.p,x.v,x);if(!x.p?.vars)queuePrice([id])}}
   store.binder={...(store.binder||{}),[d]:id};save();$('#modal').classList.remove('open');binRerender()}
 
 document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[data-binrm]');if(!b)return;e.stopPropagation();
@@ -484,7 +484,7 @@ document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[d
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bpv]');if(!b||KID)return;e.stopPropagation();BP.v=b.dataset.bpv;drawBinPick()},true);
 document.addEventListener('change',e=>{const id=e.target.dataset?.var;if(id==null||KID)return;e.stopPropagation();const x=store.items[id];if(!x)return;const v=e.target.value;
   if(v)x.v=v;else delete x.v;if(v==='1st')x.ed1=true;else if(x.ed1&&v&&v!=='1st'&&!ED1_SETS.includes(x.setId))delete x.ed1;
-  x.p=forVar(x.p,x.v);if(!x.p?.vars){queuePrice([id])}save();const y=scrollY;if($('.binwrap'))binRerender();else if($('.list'))showList();scrollTo(0,y)},true);
+  x.p=forVar(x.p,x.v,x);if(!x.p?.vars){queuePrice([id])}save();const y=scrollY;if($('.binwrap'))binRerender();else if($('.list'))showList();scrollTo(0,y)},true);
 let bpT;
 document.addEventListener('input',e=>{if(e.target.id!=='bpq')return;clearTimeout(bpT);bpT=setTimeout(()=>{BP.q=e.target.value;drawBinPick()},250)},true);
 document.addEventListener('change',e=>{if(e.target.id==='bpkeep'){e.stopPropagation();BP.keep=e.target.checked}},true);
@@ -525,7 +525,7 @@ function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
   return `<div class="bs got" style="border-color:${col}"><div class="bimg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
 const VQ=new Set();
 function binderHTML(ro){
-  if(!ro&&!KID){let fx=0;for(const[id,x]of Object.entries(store.items))if(x.v&&isSpecial(id)){delete x.v;x.p=forVar(x.p,'');fx++}if(fx)save();const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
+  if(!ro&&!KID){let fx=0;for(const[id,x]of Object.entries(store.items))if(x.v&&isSpecial(id)){delete x.v;x.p=forVar(x.p,'',x);fx++}if(fx)save();const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
   const{slot,extra}=binderData(),NM={};species.forEach(s=>NM[s.dex]=s.name);
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
   const allEx=Object.values(extra).flat(),sp=showP(ro);
@@ -729,7 +729,7 @@ function mapImgs(c,q){
 }
 const langOf=c=>{if(c.img||c.full)return'';const t=IMGMAP.T[String(c.setId)];if(!t||(t[2]&&!t[2].test(c.no))||IMGMAP.L[c.setId]||(IMGMAP.P[c.setId]&&(!IMGMAP.P[c.setId][2]||IMGMAP.P[c.setId][2].test(c.no))))return'';return LANGN[t[0]]||''};
 let VARIMG={};
-const VCODE={reverse:'r','1st':'f',holo:'h'};
+const VCODE={reverse:'r','1st':'f',holo:'h',pokeball:'p',masterball:'m'};
 const nz=n=>String(n||'').replace(/^0+(?=\w)/,'');
 const varImg=(c,q)=>{const v=c.v||(c.ed1&&VARIMG[c.setId]?.[nz(c.no)]?.f?'1st':'');const k=VCODE[v];if(!k)return'';const h=VARIMG[c.setId]?.[nz(c.no)]?.[k];return h?`https://storage.googleapis.com/images.pricecharting.com/${h}/${q==='high'?1600:240}.jpg`:''};
 const pic=(c,q='low',extra='')=>{
@@ -740,14 +740,16 @@ const pic=(c,q='low',extra='')=>{
 
 /* details & prices */
 /* varianter: normal, reverse holo, holo, 1st edition */
-const VARL={normal:'Normal',reverse:'Reverse holo',holo:'Holo','1st':'1st Edition'};
+const VARL={normal:'Normal',reverse:'Reverse holo',pokeball:'Poké Ball',masterball:'Master Ball',holo:'Holo','1st':'1st Edition'};
 function tpVars(tp,getv){const o={};for(const[k,v]of Object.entries(tp||{})){if(!v||typeof v!=='object')continue;const m=getv(v);if(m==null)continue;const K=/^1st/i.test(k)?'1st':/reverse/i.test(k)?'reverse':/holo/i.test(k)?'holo':'normal';if(o[K]==null)o[K]=m}return o}
-const forVar=(p,v)=>{if(!p||!p.vars)return p;const b=p.base||{usd:p.usd,eur:p.eur};if(!v)return{...p,usd:b.usd,eur:b.eur,base:b,var:''};const u=p.vars[v]??null;return{...p,base:b,var:v,usd:u,eur:v==='reverse'?(p.eurRev??null):b.eur}};
+const pcVarPrice=(c,v)=>c&&VCODE[v]?VARIMG[c.setId]?.[nz(c.no)]?.[VCODE[v]+'$']??null:null;
+const forVar=(p,v,c)=>{const pc=pcVarPrice(c,v);if(!p&&pc==null)return p;p=p||{};if(!p.vars&&pc==null)return p;const b=p.base||{usd:p.usd,eur:p.eur};if(!v)return{...p,usd:b.usd,eur:b.eur,base:b,var:''};const u=p.vars?.[v]??pc;return{...p,base:b,var:v,usd:u,eur:v==='reverse'?(p.eurRev??null):b.eur}};
 const SPEC_RAR=new Set([...HOLGER_RAR].filter(r=>r!=='promo'));
 const isSpecial=id=>{const x=store.items[id]||{},c={id,d:DET[id]||null};const r=rarN(c);if(SPEC_RAR.has(r))return true;return /(^|\s)(V|VMAX|VSTAR|V-UNION|GX|EX|ex|BREAK|LV\.X|Prime|Radiant)(\s|$)/.test(String(x.n||''))};
 function availVars(id){if(isSpecial(id))return[];const x=store.items[id],dv=DET[id]?.vars,o=[];
   if(dv){if(dv.normal)o.push('normal');if(dv.reverse)o.push('reverse');if(dv.holo)o.push('holo');if(dv.firstEdition)o.push('1st')}
   const pv=x?.p?.vars;if(pv)for(const k of Object.keys(pv))if(!o.includes(k))o.push(k);
+  const vi=x&&VARIMG[x.setId]?.[nz(x.no)];if(vi)for(const[k,cd]of Object.entries(VCODE))if((vi[cd]||vi[cd+'$']!=null)&&!o.includes(k))o.push(k);
   if(x?.v&&!o.includes(x.v))o.push(x.v);
   return o.length?o.sort((a,b)=>Object.keys(VARL).indexOf(a)-Object.keys(VARL).indexOf(b)):Object.keys(VARL)}
 const varSel=x=>!availVars(x.id).length?'':`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
@@ -819,7 +821,7 @@ const pq=[];let pqRun=false,pqDone=0;
 function queuePrice(ids){ids.forEach(id=>{if(!pq.includes(id))pq.push(id)});if(!pqRun)runPQ()}
 async function runPQ(){
   pqRun=true;pqDone=0;
-  const work=async()=>{while(pq.length){const id=pq.shift();try{const it=store.items[id];if(id.startsWith('ptcg:')){const r=await get(`${PT}/cards/${encodeURIComponent(id.slice(5))}`);if(it){it.p=forVar(priceOfP(r.data),it.v);it.pts=Date.now()}}else{const d=await detail(id,true);if(it){it.p=forVar(priceOf(d.raw,isEd1(it)),it.v);it.pts=Date.now();if(pqDone%20===0)save()}}}catch(e){}pqDone++;prog(`Henter priser til din liste: ${pqDone} færdige, ${pq.length} i kø`,0,'prog2')}};
+  const work=async()=>{while(pq.length){const id=pq.shift();try{const it=store.items[id];if(id.startsWith('ptcg:')){const r=await get(`${PT}/cards/${encodeURIComponent(id.slice(5))}`);if(it){it.p=forVar(priceOfP(r.data),it.v,it);it.pts=Date.now()}}else{const d=await detail(id,true);if(it){it.p=forVar(priceOf(d.raw,isEd1(it)),it.v,it);it.pts=Date.now();if(pqDone%20===0)save()}}}catch(e){}pqDone++;prog(`Henter priser til din liste: ${pqDone} færdige, ${pq.length} i kø`,0,'prog2')}};
   await Promise.all([work(),work(),work(),work()]);
   save();prog(null,0,'prog2');pqRun=false;
   if($('.list')&&!$('#modal.open')){const y=scrollY;showList();scrollTo(0,y)}
@@ -930,7 +932,7 @@ async function zoom(id){
     <div style="display:flex;gap:8px"><input id="ownImg" type="url" placeholder="https://…" value="${esc(store.imgs?.[id]||'')}" style="flex:1"><button data-ownimg>Gem</button></div></details>
     <button data-close style="margin-top:6px">Luk</button></div>`};
   draw(c.d,c.d?.p);
-  try{const d=await detail(id,true);const p=forVar(priceOf(d.raw,isEd1(store.items[id]||c)),store.items[id]?.v);if(store.items[id]){store.items[id].p=p;store.items[id].pts=Date.now();save()}if($('#box').dataset.id===id)draw(d,p)}catch(e){}
+  try{const d=await detail(id,true);const p=forVar(priceOf(d.raw,isEd1(store.items[id]||c)),store.items[id]?.v,store.items[id]||c);if(store.items[id]){store.items[id].p=p;store.items[id].pts=Date.now();save()}if($('#box').dataset.id===id)draw(d,p)}catch(e){}
 }
 function links(c){
   const q=encodeURIComponent(c.n);
@@ -1364,7 +1366,7 @@ function restoreMain(){if(KID&&!LOCK[USER]&&species.length&&CARDS.length){kidTab
   if(SYNC){syncS('Henter …');await syncLoad(true);setInterval(poll,KID?120000:45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
     if(!KID&&!serverHadData&&Object.keys(store.items).length)queueSync();}
   if(KID&&!SYNC){$('#dex').innerHTML='<p class="mut">Dette link virker kun med synkronisering. Bed far om det rigtige link.</p>';return}
-  (async()=>{const c=await idb.get('varimg');if(c&&Date.now()-c.ts<7*864e5)return c.m;const m=await rpc('kort_varimg_get',{});if(m&&Object.keys(m).length)idb.set('varimg',{ts:Date.now(),m});return m})().then(m=>{VARIMG=m||{};if(Object.keys(VARIMG).length){if($('.binwrap'))binRerender();else if($('.list')&&!KID){const y=scrollY;showList();scrollTo(0,y)}}}).catch(()=>{});
+  (async()=>{const c=await idb.get('varimg2');if(c&&Date.now()-c.ts<7*864e5)return c.m;const m=await rpc('kort_varimg_get',{});if(m&&Object.keys(m).length)idb.set('varimg2',{ts:Date.now(),m});return m})().then(m=>{VARIMG=m||{};if(Object.keys(VARIMG).length){if($('.binwrap'))binRerender();else if($('.list')&&!KID){const y=scrollY;showList();scrollTo(0,y)}}}).catch(()=>{});
   loadPTypes().then(()=>{if($('.list')&&!KID&&!$('#modal.open')){const y=scrollY;showList();scrollTo(0,y)}else if(KID&&$('#kidpage'))kidView(kidTab)}).catch(()=>{});
   try{await loadSpecies()}catch(e){$('#dex').innerHTML='<p class="mut">Kunne ikke hente Pokédex fra pokeapi.co. Tjek internetforbindelsen, og åbn filen i Chrome, Edge eller Safari.</p>';return}
   try{await loadIndex()}catch(e){prog(null);$('#dex').innerHTML='<p class="mut">Kunne ikke hente kortdata fra api.tcgdex.net. Prøv at genindlæse siden.</p>';return}
