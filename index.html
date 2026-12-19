@@ -466,7 +466,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
   <div class="bpv"><span class="mut">Variant af det kort I har:</span>${[['','Ved ikke'],...Object.entries(VARL)].map(([k,l])=>`<button class="sm${BP.v===k?' on':''}" data-bpv="${k}">${l}</button>`).join('')}</div>
   <input type="search" id="bpq" placeholder="Søg på sæt, nummer, år eller sjældenhed" value="${esc(BP.q)}">
   <p class="mut" style="margin:6px 0">${cs.length} af ${all.length} kort${EXTRA[d]?'':' · henter flere …'}</p>
-  <div class="bpg">${cs.map(c=>{const it=store.items[c.id];return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${bpPrice(c)}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
+  <div class="bpg">${cs.map(c=>{const it=store.items[c.id];return `<button class="bpc${it?.own?' own':''}${c.id===BP.replace?' cur':''}" data-bpick="${esc(c.id)}">${pic(BP.v&&!isSpecial(c.id)?{...c,v:BP.v}:c,'low','loading="lazy"')||'<div class="ph">Intet billede</div>'}<b>${esc(c.set||'')}</b><span class="mut">${esc(date(c))} · #${esc(c.no||'')}${c.d?.rarity?' · '+esc(c.d.rarity):''}</span>${bpPrice(c)}${kidWish(c.id)}${it?.own?'<span class="tg" style="background:var(--have)">✓ Har</span>':it?.cat?`<span class="tg" style="background:var(--${it.cat})">${esc(CATS[it.cat])}</span>`:''}</button>`}).join('')||'<p class="mut">Ingen kort matcher.</p>'}</div>`;
   if(ins){const n=$('#bpq');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
@@ -728,9 +728,13 @@ function mapImgs(c,q){
   return out;
 }
 const langOf=c=>{if(c.img||c.full)return'';const t=IMGMAP.T[String(c.setId)];if(!t||(t[2]&&!t[2].test(c.no))||IMGMAP.L[c.setId]||(IMGMAP.P[c.setId]&&(!IMGMAP.P[c.setId][2]||IMGMAP.P[c.setId][2].test(c.no))))return'';return LANGN[t[0]]||''};
+let VARIMG={};
+const VCODE={reverse:'r','1st':'f',holo:'h'};
+const nz=n=>String(n||'').replace(/^0+(?=\w)/,'');
+const varImg=(c,q)=>{const v=c.v||(c.ed1&&VARIMG[c.setId]?.[nz(c.no)]?.f?'1st':'');const k=VCODE[v];if(!k)return'';const h=VARIMG[c.setId]?.[nz(c.no)]?.[k];return h?`https://storage.googleapis.com/images.pricecharting.com/${h}/${q==='high'?1600:240}.jpg`:''};
 const pic=(c,q='low',extra='')=>{
   const own=store.imgs?.[c.id];
-  const chain=[own,imgUrl(c.img,q),...mapImgs(c,q),limUrl(c,q),c.full?(q==='high'?c.fullHi||c.full:c.full):'',q==='high'?c.sibHi:c.sibImg].filter(Boolean);
+  const chain=[own,varImg(c,q),imgUrl(c.img,q),...mapImgs(c,q),limUrl(c,q),c.full?(q==='high'?c.fullHi||c.full:c.full):'',q==='high'?c.sibHi:c.sibImg].filter(Boolean);
   const list=[...new Set(chain)];if(!list.length)return'';
   return`<img ${extra} src="${esc(list[0])}"${list.length>1?` data-fb="${esc(list.slice(1).join('|'))}"`:''} alt="${esc(c.n)}">`};
 
@@ -747,7 +751,7 @@ function availVars(id){if(isSpecial(id))return[];const x=store.items[id],dv=DET[
   if(x?.v&&!o.includes(x.v))o.push(x.v);
   return o.length?o.sort((a,b)=>Object.keys(VARL).indexOf(a)-Object.keys(VARL).indexOf(b)):Object.keys(VARL)}
 const varSel=x=>!availVars(x.id).length?'':`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
-const vcls=x=>x?.v&&!isSpecial(x.id)&&x.v!=='normal'?' vimg v-'+x.v:'';
+const vcls=x=>x?.v&&!isSpecial(x.id)&&!varImg(x,'low')&&x.v!=='normal'?' vimg v-'+x.v:'';
 const varTag=x=>x?.v&&!isSpecial(x.id)&&x.v!=='normal'?`<span class="tg vtag">${esc(VARL[x.v]||x.v)}</span>`:'';
 
 function priceOf(d,ed1){
@@ -1360,6 +1364,7 @@ function restoreMain(){if(KID&&!LOCK[USER]&&species.length&&CARDS.length){kidTab
   if(SYNC){syncS('Henter …');await syncLoad(true);setInterval(poll,KID?120000:45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
     if(!KID&&!serverHadData&&Object.keys(store.items).length)queueSync();}
   if(KID&&!SYNC){$('#dex').innerHTML='<p class="mut">Dette link virker kun med synkronisering. Bed far om det rigtige link.</p>';return}
+  (async()=>{const c=await idb.get('varimg');if(c&&Date.now()-c.ts<7*864e5)return c.m;const m=await rpc('kort_varimg_get',{});if(m&&Object.keys(m).length)idb.set('varimg',{ts:Date.now(),m});return m})().then(m=>{VARIMG=m||{};if(Object.keys(VARIMG).length){if($('.binwrap'))binRerender();else if($('.list')&&!KID){const y=scrollY;showList();scrollTo(0,y)}}}).catch(()=>{});
   loadPTypes().then(()=>{if($('.list')&&!KID&&!$('#modal.open')){const y=scrollY;showList();scrollTo(0,y)}else if(KID&&$('#kidpage'))kidView(kidTab)}).catch(()=>{});
   try{await loadSpecies()}catch(e){$('#dex').innerHTML='<p class="mut">Kunne ikke hente Pokédex fra pokeapi.co. Tjek internetforbindelsen, og åbn filen i Chrome, Edge eller Safari.</p>';return}
   try{await loadIndex()}catch(e){prog(null);$('#dex').innerHTML='<p class="mut">Kunne ikke hente kortdata fra api.tcgdex.net. Prøv at genindlæse siden.</p>';return}
