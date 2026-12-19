@@ -442,6 +442,8 @@ let listType='';
 let BP={dex:0,replace:null,q:'',keep:false,v:''};
 const bpP=c=>{const d=DET[c.id];return d?.p?.vars?d.p:(c.d?.p?.vars?c.d.p:(d?.p||c.d?.p||store.items[c.id]?.p||null))};
 function bpPrice(c){const p=bpP(c);if(!p)return BPL.has(c.id)?'<span class="mut">henter pris …</span>':'<span class="mut">ingen pris</span>';
+  const sp=isSpecial(c.id)||SPEC_RAR.has(rarN(c))||/(^|\s)(V|VMAX|VSTAR|GX|EX|ex|BREAK)(\s|$)/.test(c.n||'');
+  if(sp){const k=krOf(p.base?{...p,usd:p.base.usd,eur:p.base.eur}:p);return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:'<span class="mut">ingen pris</span>'}
   if(BP.v){if(!p.vars)return '<span class="mut">ingen variantpris</span>';const k=krOf(forVar(p,BP.v));return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:`<span class="mut">findes ikke som ${esc(VARL[BP.v])}</span>`}
   const vs=Object.entries(p.vars||{}).filter(([,v])=>v>0);
   if(!vs.length){const k=krOf(p);return k!=null?`<span class="bpp">ca. ${kr(k)}</span>`:'<span class="mut">ingen pris</span>'}
@@ -469,7 +471,7 @@ function drawBinPick(){const d=BP.dex,nm=species.find(s=>s.dex===d)?.name||'',q=
 function binChoose(id){const d=BP.dex,c=merged(d).find(x=>x.id===id);if(!c)return;
   if(BP.replace&&BP.replace!==id&&!BP.keep){const o=store.items[BP.replace];if(o){o.own=false;delete o.trade;if(!o.cat){if(store.heart?.[d]===BP.replace)delete store.heart[d];delete store.items[BP.replace]}}}
   const it=store.items[id];if(it){it.own=true;delete it.trade}else setCat({...c,dex:d},'have');
-  {const x=store.items[id];if(x){if(BP.v){x.v=BP.v;if(BP.v==='1st')x.ed1=true}x.p=forVar(x.p||c.d?.p,x.v);if(!x.p?.vars)queuePrice([id])}}
+  {const x=store.items[id];if(x){const spc=isSpecial(id)||SPEC_RAR.has(rarN(c));if(spc){delete x.v}if(BP.v&&!spc){x.v=BP.v;if(BP.v==='1st')x.ed1=true}x.p=forVar(x.p||c.d?.p,x.v);if(!x.p?.vars)queuePrice([id])}}
   store.binder={...(store.binder||{}),[d]:id};save();$('#modal').classList.remove('open');binRerender()}
 
 document.addEventListener('click',e=>{if(KID)return;const b=e.target.closest('[data-binrm]');if(!b)return;e.stopPropagation();
@@ -523,7 +525,7 @@ function exTile(x,ro,nm){const col=x.owner?PCOL[x.owner]:'var(--have)';
   return `<div class="bs got" style="border-color:${col}"><div class="bimg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>#${x.dex} ${esc(nm)}</b><span class="mut">${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${x.trade?'<span class="tg" style="background:#b4572e">⇄ Kan byttes</span>':''}${varTag(x)}${showP(ro)?pTag(krOf(x.p)):''}${ro?'':`${ownSel(x)}${varSel(x)}<button class="sm${x.trade?' on':''}" data-trade="${esc(x.id)}">${x.trade?'⇄ Kan byttes ✓':'Marker: kan byttes'}</button><button class="sm" data-binset="${esc(x.id)}">Sæt i mappen</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern fra samlingen</button>`}</div>`}
 const VQ=new Set();
 function binderHTML(ro){
-  if(!ro&&!KID){const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
+  if(!ro&&!KID){let fx=0;for(const[id,x]of Object.entries(store.items))if(x.v&&isSpecial(id)){delete x.v;x.p=forVar(x.p,'');fx++}if(fx)save();const need=Object.entries(store.items).filter(([id,x])=>x.own&&!x.p?.vars&&!VQ.has(id)).map(([id])=>id);need.forEach(id=>VQ.add(id));if(need.length)queuePrice(need)}
   const{slot,extra}=binderData(),NM={};species.forEach(s=>NM[s.dex]=s.name);
   const ds=Object.keys(slot),have=ds.length,cnt=o=>ds.filter(d=>(slot[d].owner||'')===o).length;
   const allEx=Object.values(extra).flat(),sp=showP(ro);
@@ -737,14 +739,16 @@ const pic=(c,q='low',extra='')=>{
 const VARL={normal:'Normal',reverse:'Reverse holo',holo:'Holo','1st':'1st Edition'};
 function tpVars(tp,getv){const o={};for(const[k,v]of Object.entries(tp||{})){if(!v||typeof v!=='object')continue;const m=getv(v);if(m==null)continue;const K=/^1st/i.test(k)?'1st':/reverse/i.test(k)?'reverse':/holo/i.test(k)?'holo':'normal';if(o[K]==null)o[K]=m}return o}
 const forVar=(p,v)=>{if(!p||!p.vars)return p;const b=p.base||{usd:p.usd,eur:p.eur};if(!v)return{...p,usd:b.usd,eur:b.eur,base:b,var:''};const u=p.vars[v]??null;return{...p,base:b,var:v,usd:u,eur:v==='reverse'?(p.eurRev??null):b.eur}};
-function availVars(id){const x=store.items[id],dv=DET[id]?.vars,o=[];
+const SPEC_RAR=new Set([...HOLGER_RAR].filter(r=>r!=='promo'));
+const isSpecial=id=>{const x=store.items[id]||{},c={id,d:DET[id]||null};const r=rarN(c);if(SPEC_RAR.has(r))return true;return /(^|\s)(V|VMAX|VSTAR|V-UNION|GX|EX|ex|BREAK|LV\.X|Prime|Radiant)(\s|$)/.test(String(x.n||''))};
+function availVars(id){if(isSpecial(id))return[];const x=store.items[id],dv=DET[id]?.vars,o=[];
   if(dv){if(dv.normal)o.push('normal');if(dv.reverse)o.push('reverse');if(dv.holo)o.push('holo');if(dv.firstEdition)o.push('1st')}
   const pv=x?.p?.vars;if(pv)for(const k of Object.keys(pv))if(!o.includes(k))o.push(k);
   if(x?.v&&!o.includes(x.v))o.push(x.v);
   return o.length?o.sort((a,b)=>Object.keys(VARL).indexOf(a)-Object.keys(VARL).indexOf(b)):Object.keys(VARL)}
-const varSel=x=>`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
-const vcls=x=>x?.v&&x.v!=='normal'?' vimg v-'+x.v:'';
-const varTag=x=>x?.v&&x.v!=='normal'?`<span class="tg vtag">${esc(VARL[x.v]||x.v)}</span>`:'';
+const varSel=x=>!availVars(x.id).length?'':`<select class="varsel" data-var="${esc(x.id)}" title="Hvilken variant er kortet">${(x.v?[]:[['','Variant?']]).concat(availVars(x.id).map(k=>[k,VARL[k]])).map(([v,l])=>`<option value="${v}"${(x.v||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
+const vcls=x=>x?.v&&!isSpecial(x.id)&&x.v!=='normal'?' vimg v-'+x.v:'';
+const varTag=x=>x?.v&&!isSpecial(x.id)&&x.v!=='normal'?`<span class="tg vtag">${esc(VARL[x.v]||x.v)}</span>`:'';
 
 function priceOf(d,ed1){
   const cm=d?.pricing?.cardmarket||null,tp=d?.pricing?.tcgplayer||null;
