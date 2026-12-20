@@ -637,25 +637,31 @@ async function invLoad(){if(!SYNC)return;const ids=invIds();const out={};
 /* række: [d,tp,trend,avg7,avg30,low,tpRev,trendRev,avg1] */
 const R=(id)=>{const h=INV_H[id];return h&&h.length?h[h.length-1]:null};
 function pNow(id,v){const r=R(id);if(!r)return null;const rev=v==='reverse';
-  const cm=rev?r[7]:r[2],tp=rev?r[6]:r[1];if(cm>0)return cm*EUR;if(tp>0)return tp*USD;
+  const cm=rev?r[7]:r[2],tp=rev?r[6]:r[1];if(tp>0)return tp*USD;if(cm>0)return cm*EUR;
   const x=store.items[id];const k=krOf(x?.p);return k}
-function series(id){return(INV_H[id]||[]).map(r=>r[2]>0?r[2]*EUR:r[1]>0?r[1]*USD:null).filter(v=>v!=null)}
+function series(id){return(INV_H[id]||[]).map(r=>r[1]>0?r[1]*USD:r[2]>0?r[2]*EUR:null).filter(v=>v!=null)}
 const pct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+Math.round(v*100)+' %';
 function metrics(id,v){const r=R(id);if(!r)return null;const cur=pNow(id,v);if(cur==null)return null;
   const a30=r[4]>0?r[4]*EUR:null,a7=r[3]>0?r[3]*EUR:null,a1=r[8]>0?r[8]*EUR:null,low=r[5]>0?r[5]*EUR:null;
   const s=series(id),min=s.length?Math.min(...s):null,max=s.length?Math.max(...s):null,first=s.length?s[0]:null;
-  return{cur,a30,a7,a1,low,dip:a30?cur/a30-1:null,mom:a7&&a30?a7/a30-1:null,turn:a1&&a7?a1/a7-1:null,min,max,days:s.length,chg:first&&s.length>=7?cur/first-1:null}}
+  const mom=a7&&a30?a7/a30-1:null,shortR=a1&&a30?a1/a30-1:null;
+  // dip: brug egen historik når den findes (min. 14 dage), ellers Cardmarkets 7/30-dages snit
+  let dip=mom;if(s.length>=14){const avg=s.slice(-30).reduce((t,v)=>t+v,0)/Math.min(30,s.length);dip=cur/avg-1}
+  const noisy=[mom,shortR].some(v=>v!=null&&Math.abs(v)>0.6)||(low&&a30&&low<a30*0.15);
+  return{cur,a30,a7,a1,low,dip,mom,turn:a1&&a7?a1/a7-1:null,min,max,days:s.length,chg:first&&s.length>=7?cur/first-1:null,noisy}}
 function buySig(id,target){const m=metrics(id);if(!m||m.cur<15)return null;let sc=0;const why=[];
+  if(m.noisy)return{sc:0,why:['Usikre prisdata (få handler) – ingen anbefaling'],m,lvl:'Usikker'};
   if(target&&m.cur<=target){sc+=3;why.push(`Under din målpris (${kr(target)})`)}
-  if(m.dip!=null&&m.dip<=-0.15){sc+=2;why.push(`${pct(m.dip)} under 30-dages snit`)}else if(m.dip!=null&&m.dip<=-0.08){sc+=1;why.push(`${pct(m.dip)} under 30-dages snit`)}
+  const dl=m.days>=14?'dit 30-dages snit':'30-dages snit (Cardmarket, 7 vs. 30 dage)';if(m.dip!=null&&m.dip<=-0.15){sc+=2;why.push(`${pct(m.dip)} under ${dl}`)}else if(m.dip!=null&&m.dip<=-0.08){sc+=1;why.push(`${pct(m.dip)} under ${dl}`)}
   if(m.turn!=null&&m.turn>0.03&&m.dip!=null&&m.dip<0){sc+=1;why.push('Prisen er begyndt at vende op')}
-  if(m.mom!=null&&m.mom<=-0.15&&!(m.turn>0)){sc-=1;why.push(`Stadig faldende (${pct(m.mom)} på 7 dage vs. 30)`)}
+  if(m.days>=14&&m.mom!=null&&m.mom<=-0.15&&!(m.turn>0)){sc-=1;why.push(`Stadig faldende (${pct(m.mom)} på 7 dage vs. 30)`)}
   if(m.days>=14&&m.min&&m.cur<=m.min*1.05){sc+=1;why.push(`Tæt på laveste pris i ${m.days} dage`)}
   if(m.low&&m.low<=m.cur*0.75){why.push(`Billigste tilbud på Cardmarket er ${kr(m.low)}`)}
   if(m.mom!=null&&m.mom>=0.2){sc-=1;why.push(`Steget kraftigt for nylig (${pct(m.mom)}) – risiko for at købe på toppen`)}
   return{sc,why,m,lvl:sc>=3?'Køb':sc>=2?'Overvej køb':sc<=-1?'Vent':'Hold øje'}}
 function sellSig(h){if(h.sold)return null;const m=metrics(h.id,h.v);if(!m)return{lvl:'Ingen data endnu',why:['Prisen hentes ved næste opdatering'],m:null,gain:null,sc:0};
   const gain=h.buy>0?m.cur/h.buy-1:null;const why=[];let lvl='Hold',sc=0;
+  if(m.noisy){why.push('Usikre prisdata (få handler)');return{lvl:'Hold',why:gain!=null?[`${pct(gain)} i forhold til din købspris (${kr(h.buy)})`,...why]:why,m,gain,sc:0}}
   if(gain!=null)why.push(`${pct(gain)} i forhold til din købspris (${kr(h.buy)})`);
   if(gain!=null&&gain>=0.5&&m.mom!=null&&m.mom>=0.15){lvl='Sælg – tag gevinst';sc=3;why.push(`Prisen er steget ${pct(m.mom)} den seneste uge mod 30-dages snit – ofte en top`)}
   else if(gain!=null&&gain>=1){lvl='Overvej at sælge en del';sc=2;why.push('Kortet er mere end fordoblet i værdi')}
