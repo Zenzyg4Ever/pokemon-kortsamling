@@ -819,7 +819,7 @@ function setInLine(line){const L=' '+norm(line).replace(/[^a-z0-9&]+/g,' ').trim
     if(L.includes(' '+n+' ')&&n.length>bl){best=id;bl=n.length}}}return best?[best]:null}
 function vOf(s){s=norm(s||'');if(!s)return'';if(/master/.test(s))return'masterball';if(/poke ?ball|pokeball/.test(s))return'pokeball';if(/1st|first/.test(s))return'1st';if(/reverse|rev/.test(s))return'reverse';if(/^(foil|holo|yes|true|1)$/.test(s)||/holo/.test(s))return'holo';return''}
 function condOf(s){s=norm(s||'').replace(/[^a-z]/g,'');if(!s)return'NM';const m={nearmint:'NM',nm:'NM',mint:'NM',m:'NM',mt:'NM',excellent:'EX',ex:'EX',lightlyplayed:'LP',lp:'LP',good:'GD',gd:'GD',played:'PL',pl:'PL',moderatelyplayed:'PL',mp:'PL',heavilyplayed:'PO',hp:'PO',poor:'PO',damaged:'PO',po:'PO'};return m[s]||'NM'}
-function findCard(name,no,setIds,total,line){const nn=norm(name||'').replace(/[^a-z0-9]/g,''),num=nz(String(no||'').trim());
+function findCard(name,no,setIds,total,line){const nn=norm(name||'').replace(/[^a-z0-9]/g,'');let num=nz(String(no||'').trim());if(!/[0-9]/.test(num))num='';
   let c=CARDS.filter(k=>(!num||nz(k[1]).toLowerCase()===num.toLowerCase()));
   if(setIds)c=c.filter(k=>setIds.includes(k[4]));
   if(nn)c=c.filter(k=>{const kn=norm(k[2]).replace(/[^a-z0-9]/g,'');return kn===nn||(nn.length>3&&(kn.includes(nn)||nn.includes(kn)))});
@@ -827,7 +827,8 @@ function findCard(name,no,setIds,total,line){const nn=norm(name||'').replace(/[^
   if(c.length>1&&total){const m=setCountMap();const s=[...c].sort((a,b)=>Math.abs((m[a[4]]||0)-total)-Math.abs((m[b[4]]||0)-total));const best=s.filter(k=>(m[k[4]]||0)===(m[s[0][4]]||0));if(best.length<c.length)c=best}
   if(c.length>1){const ex=c.filter(k=>norm(k[2]).replace(/[^a-z0-9]/g,'')===nn);if(ex.length)c=ex}
   return c}
-function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[],bad:[]};
+const BASIC_E=/^(basic\s+)?\{?(fire|water|grass|lightning|psychic|fighting|darkness|dark|metal|fairy|r|w|g|l|p|f|d|m|y)\}?\s+energy$/i;
+function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[],bad:[],energy:0};let energy=0;
   const H=rows[0].map(h=>h.toLowerCase());const idx={};for(const[k,re]of Object.entries(COLS)){const i=H.findIndex((h,j)=>re.test(h)&&!Object.values(idx).includes(j));if(i>=0)idx[k]=i}
   const hasHead=idx.name!=null&&(idx.no!=null||idx.set!=null||idx.code!=null);const body=hasHead?rows.slice(1):rows;const ok=[],bad=[];
   body.forEach(r=>{let name,no,total,setIds,qty=1,cond='NM',lang='English',v='',raw=r.join(' ');
@@ -837,10 +838,10 @@ function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[]
       const l2=line.replace(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i,'');const m=l2.match(/\b([A-Za-z]{0,5}\d{1,3}[a-z]?)\s*\/\s*([A-Za-z]{0,3}\d{1,3})\b/)||l2.match(/#\s*([A-Za-z]{0,5}\d{1,3}[a-z]?)\b/)||l2.match(/\b([A-Z]{2,5}\d{1,3})\b/)||l2.match(/\b(\d{1,3})\s*$/);
       no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setInLine(m?l2.slice(0,m.index)+' '+l2.slice(m.index+m[0].length):l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO)\b/)||l2.match(/near mint|excellent|(lightly |moderately |heavily )?played/i)||[''])[0]);
       name=m?l2.slice(0,m.index).replace(/[-–|,(]+\s*$/,'').trim():l2;if(setIds){const sn=SETS[setIds[0]].name;name=name.replace(new RegExp(sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/[-–|,(]+\s*$/,'').trim()}}
-    if(!raw.trim())return;const c=findCard(name,no,setIds,total,hasHead?null:raw);
+    if(!raw.trim())return;if(BASIC_E.test(String(name||'').trim())&&!/holo|reverse|full|gold|secret/i.test(raw)){energy+=qty;return}const c=findCard(name,no,setIds,total,hasHead?null:raw);
     if(c.length===1){const o=cardObj(CARDS.indexOf(c[0]));ok.push({...snap(o),qty,cond,lang,v:isSpecial(o.id)?'':v})}
     else bad.push({raw,name,no,qty,cond,v,n:c.length})});
-  return{ok,bad}}
+  return{ok,bad,energy}}
 function addLots(arr,src){const S=sellS();let n=0;arr.forEach(o=>{const l={uid:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),id:o.id,n:o.n,img:o.img,set:o.set,setId:o.setId,no:o.no,dex:o.dex||dexOf(o.id),v:o.v||'',cond:o.cond||'NM',lang:o.lang||'English',qty:o.qty||1,src:src||'scan',st:'klar',added:Date.now()};
     const same=S.lots.find(x=>x.st==='klar'&&x.src===l.src&&lotKey(x)===lotKey(l)&&!x.pm);if(same){same.qty+=l.qty}else S.lots.push(l);n+=l.qty});save();return n}
 async function sellPrices(){const S=sellS();let ids=[...new Set(S.lots.filter(l=>l.st!=='solgt').map(l=>l.id))].filter(id=>!DET[id]?.p||Date.now()-(DET[id].ts||0)>3*864e5);
@@ -933,11 +934,11 @@ async function sellImport(text,fv,fc,onlyNew){const r=parseImport(text);const S0
     r.ok=r.ok.filter(o=>{o.qty=take('c:'+o.id,o.qty);return o.qty>0});r.bad=r.bad.filter(b=>{b.qty=take('r:'+norm(b.raw),b.qty||1);return b.qty>0});
     for(const[k,v]of Object.entries(S0.seen||{}))if(!(k in cur))cur[k]=0;S0.seen=Object.fromEntries(Object.entries(cur).filter(([k,v])=>v>0));S0.seenAt=Date.now()}r.ok.forEach(o=>{if(fv&&!isSpecial(o.id))o.v=fv==='normal'?'':fv;if(fc)o.cond=fc});r.bad.forEach(b=>{if(fv)b.v=fv==='normal'?'':fv;if(fc)b.cond=fc});const S=sellS();const n=addLots(r.ok,'scan');S.bad=[...(S.bad||[]),...r.bad].slice(-200);save();
   SELL_MSG='';invRender();await sellPrices();distribute();SELL_MSG='';invRender();
-  return{n,bad:r.bad.length,skipped}}
+  return{n,bad:r.bad.length,skipped,energy:r.energy||0}}
 document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e.target,g=s=>t.closest(s);let b;const S=()=>sellS();
   if(b=g('[data-selltab]')){e.stopPropagation();SELL_TAB=b.dataset.selltab;invRender();return}
   if(g('[data-sellimp]')){e.stopPropagation();const fv=$('#sellV')?.value||'',fc=$('#sellC')?.value||'',on=$('#sellNew')?.checked!==false;const f=$('#sellFile')?.files?.[0];let txt=$('#sellTxt')?.value||'';if(f)txt=await f.text()+'\n'+txt;if(!txt.trim())return;
-    SELL_MSG='Importerer …';invRender();const r=await sellImport(txt,fv,fc,on);SELL_MSG=`${r.n} nye kort importeret${r.skipped?` · ${r.skipped} sprunget over (importeret før)`:''}${r.bad?` · ${r.bad} skal tjekkes`:''}`;invRender();setTimeout(()=>{SELL_MSG='';invRender()},6000);return}
+    SELL_MSG='Importerer …';invRender();const r=await sellImport(txt,fv,fc,on);SELL_MSG=`${r.n} nye kort importeret${r.skipped?` · ${r.skipped} sprunget over (importeret før)`:''}${r.energy?` · ${r.energy} basis-energier sprunget over (læg dem i bulk)`:''}${r.bad?` · ${r.bad} skal tjekkes`:''}`;invRender();setTimeout(()=>{SELL_MSG='';invRender()},6000);return}
   if(g('[data-selltrade]')){e.stopPropagation();const arr=Object.entries(store.items).filter(([id,x])=>x.own&&x.trade&&!S().lots.some(l=>l.src==='own'&&l.id===id&&l.st!=='solgt')).map(([id,x])=>({...x,id,qty:1,cond:'NM'}));addLots(arr,'own');invRender();await sellPrices();distribute();invRender();return}
   if(g('[data-sellman]')){e.stopPropagation();SELL_FIX=null;invModal('sell');return}
   if(b=g('[data-sellfix]')){e.stopPropagation();const bd=S().bad[+b.dataset.sellfix];SELL_FIX=+b.dataset.sellfix;invModal('sell');INV_M.q=[bd.name,bd.no].filter(Boolean).join(' ')||bd.raw;drawInvModal();return}
