@@ -762,7 +762,7 @@ function fundHTML(){const S=scanS(),B=budgetNow();let h='';
 async function fundRefresh(){await fundLoad();invRender()}
 
 /* ---- Sælg: importér scanning, prissæt og fordel til salgssteder ---- */
-const CH={cm:'Cardmarket',ct:'CardTrader',ebay:'eBay',bulk:'Bulk (DBA/&Cards)',dba:'DBA enkeltvis'};
+const CH={cm:'Cardmarket',ct:'CardTrader',ebay:'eBay',bulk:'Bulk (DBA/&Cards)',dba:'DBA enkeltvis',np:'Ingen pris'};
 const CONDS=[['NM','Near Mint',1],['EX','Excellent',0.85],['GD','Good',0.7],['LP','Light Played',0.55],['PL','Played',0.4],['PO','Poor',0.25]];
 const condF=c=>(CONDS.find(x=>x[0]===c)||CONDS[0])[2];
 let SELL_TAB='cm',SELL_MSG='',SELL_BUSY=false;
@@ -776,7 +776,7 @@ function lotRef(l){const e=lotEU(l);if(e!=null)return e*condF(l.cond);const u=lo
 function lotPrice(l){if(l.pm!=null)return l.pm;const r=lotRef(l);if(r==null)return null;const R=sellS().rules;
   const p=r*(1-R.under/100);return l.ch==='bulk'?p:Math.max(0.02*EUR,p)}
 const FN_GRADE=SUPA_URL+'/functions/v1/kort-grade';let GRADE_ERR='',GRADE_BUSY={};
-const needChk=l=>l.st==='klar'&&!l.cc&&l.ch!=='bulk'&&(()=>{const e=lotEU(l)??(lotUS(l)!=null?lotUS(l)*0.8:null);return e!=null&&e>=sellS().rules.condMin})();
+const needChk=l=>l.st==='klar'&&!l.cc&&l.ch!=='bulk'&&l.ch!=='np'&&(()=>{const e=lotEU(l)??(lotUS(l)!=null?lotUS(l)*0.8:null);return e!=null&&e>=sellS().rules.condMin})();
 async function shrink(f){const b=await createImageBitmap(f);const s=Math.min(1,1400/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.85)}
 async function gradeLot(l,files){GRADE_BUSY[l.uid]=true;GRADE_ERR='';invRender();
   try{const imgs=[];for(const f of [...files].slice(0,2))imgs.push(await shrink(f));
@@ -790,7 +790,7 @@ async function gradeLot(l,files){GRADE_BUSY[l.uid]=true;GRADE_ERR='';invRender()
 const eur=k=>k==null?'–':'€ '+(k/EUR).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
 /* fordeling */
 function autoCh(l,ctTurn){const R=sellS().rules,eu=lotRef(l),us=lotUS(l);
-  if(eu==null&&us==null)return'cm';
+  if(eu==null&&us==null)return'np';
   if(us!=null&&us*condF(l.cond)>=R.ebayMin&&(eu==null||us>=eu*R.ebayX))return'ebay';
   if((eu??us)<R.bulk)return'bulk';
   return ctTurn?'ct':'cm'}
@@ -876,12 +876,12 @@ function sellRow(l,chk){const eu=lotEU(l),us=lotUS(l),p=lotPrice(l),vs=isSpecial
 let DEXOF=null;const dexOf=id=>{if(!DEXOF){DEXOF={};for(const[d,a]of Object.entries(BY))a.forEach(i=>{DEXOF[CARDS[i][0]]=+d})}return DEXOF[id]};
 const STARTERS=new Set([1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912]);
 function sellAdvice(act){if(!act.length)return'';const R=sellS().rules,q=l=>l.qty;
-  const n=act.reduce((t,l)=>t+l.qty,0),single=act.filter(l=>l.ch!=='bulk'),bulk=act.filter(l=>l.ch==='bulk');
+  const n=act.reduce((t,l)=>t+l.qty,0),single=act.filter(l=>l.ch!=='bulk'&&l.ch!=='np'),bulk=act.filter(l=>l.ch==='bulk');
   const sn=single.reduce((t,l)=>t+l.qty,0),sv=single.reduce((t,l)=>t+(lotPrice(l)||0)*l.qty,0),bn=bulk.reduce((t,l)=>t+l.qty,0),bv=bulk.reduce((t,l)=>t+(lotRef(l)||0)*l.qty,0);
   const top=[...single].sort((a,b)=>(lotPrice(b)||0)-(lotPrice(a)||0)).slice(0,5);const nop=act.filter(l=>lotRef(l)==null&&DET[l.id]).length;
   return`<div class="fbid" style="margin-bottom:12px"><b>Anbefaling</b><p style="margin:6px 0">Af <b>${n}</b> kort er <b>${sn}</b> værd at sælge enkeltvis (ca. ${kr(sv)} i alt). De øvrige <b>${bn}</b> kort er under ${R.bulk} kr. og bør sælges samlet – de er ca. ${kr(bv)} værd på papiret, men realistisk får du omkring det halve for dem som bulk.</p>
   ${top.length?`<p class="mut" style="margin:4px 0">Mest værdifulde: ${top.map(l=>`${esc(l.n)} (${kr(lotPrice(l))})`).join(', ')}.</p>`:''}
-  ${nop?`<p class="mut" style="margin:4px 0">${nop} kort har ingen pris – tjek dem under Cardmarket.</p>`:''}
+  ${nop?`<p class="mut" style="margin:4px 0">${nop} kort har ingen pris – se dem under <b>Ingen pris</b>.</p>`:''}
   ${(()=>{const c=act.filter(needChk).reduce((t,l)=>t+l.qty,0);return c?`<p style="margin:4px 0">📷 <b>${c} kort</b> er så meget værd, at standen betyder noget. Tag billeder af dem under <b>⚠︎ Tjek stand</b>.</p>`:''})()}
   <p class="mut" style="margin:4px 0">Læg de ${sn} kort til side i en bunke for sig, så du hurtigt kan finde dem, når de bliver solgt.</p></div>`}
 function bulkPacks(rows){const all=rows.flatMap(l=>Array(l.qty).fill(l));if(all.length<20)return'';const used=new Set(),packs=[];
@@ -916,13 +916,14 @@ function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;let h0;const act=L.filter
   <p class="mut">Stand trækker prisen ned (EX 85 %, GD 70 %, LP 55 %, PL 40 %). Kort, du selv har flyttet eller prissat, bliver liggende. Der bruges ingen sælg-gebyrer i beregningen: Cardmarket tager 5 % som privat sælger.</p>
   <button data-selldist>Fordel igen</button></div></details>
   <div class="iacts" style="margin:10px 0"><button data-sellprice>${SELL_MSG||'↻ Opdatér priser'}</button></div>
-  <div class="tabs">${[['chk','⚠︎ Tjek stand'],['cm',CH.cm],['ct',CH.ct],['ebay',CH.ebay],['bulk','Bulk'],['dba','DBA enkeltvis'],['listet','Listet'],['solgt','Solgt']].map(([k,t])=>{const n=k==='chk'?act.filter(needChk).length:k==='listet'?L.filter(l=>l.st==='listet').length:k==='solgt'?L.filter(l=>l.st==='solgt').length:act.filter(l=>l.ch===k&&l.st==='klar').length;return(k==='dba'||k==='chk')&&!n&&SELL_TAB!==k?'':`<button data-selltab="${k}" class="${SELL_TAB===k?'on':''}">${t} (${n})</button>`}).join('')}</div>`;
+  <div class="tabs">${[['chk','⚠︎ Tjek stand'],['np','Ingen pris'],['cm',CH.cm],['ct',CH.ct],['ebay',CH.ebay],['bulk','Bulk'],['dba','DBA enkeltvis'],['listet','Listet'],['solgt','Solgt']].map(([k,t])=>{const n=k==='chk'?act.filter(needChk).length:k==='listet'?L.filter(l=>l.st==='listet').length:k==='solgt'?L.filter(l=>l.st==='solgt').length:act.filter(l=>l.ch===k&&l.st==='klar').length;return(k==='dba'||k==='chk'||k==='np')&&!n&&SELL_TAB!==k?'':`<button data-selltab="${k}" class="${SELL_TAB===k?'on':''}">${t} (${n})</button>`}).join('')}</div>`;
   const T=SELL_TAB;let rows=T==='chk'?act.filter(needChk).sort((a,b)=>(a.v||'').localeCompare(b.v||'')||String(a.set).localeCompare(b.set)||(parseInt(a.no)||0)-(parseInt(b.no)||0)):T==='listet'?L.filter(l=>l.st==='listet'):T==='solgt'?L.filter(l=>l.st==='solgt'):act.filter(l=>l.ch===T&&l.st==='klar');
   if(T!=='chk')rows=[...rows].sort((a,b)=>(lotPrice(b)||0)-(lotPrice(a)||0));
-  const tip={chk:`Disse kort er mindst ${sellS().rules.condMin} kr. værd, så standen betyder noget for prisen. <b>1)</b> Pluk dem ud af bunkerne (listen er sorteret efter bunke, sæt og nummer). <b>2)</b> Tag et billede af forside og bagside – uden sleeve, på mørk baggrund, lys fra siden så folien ikke spejler. <b>3)</b> Systemet vurderer standen og retter prisen. Kortene kommer først med i salgsfilerne, når standen er sat.`,cm:'Cardmarket: Gå til <b>Sælg → vælg udvidelse</b> og læg kortene op sæt for sæt – CSV-filen er sorteret efter sæt og nummer. Tilbyd brev uden sporing til små ordrer og brev med sporing over ca. 25 €.',ct:'CardTrader: Brug <b>Inventory → Import</b> med CSV-filen (tjek kolonnerne ved upload). Sælg ikke samme eksemplar begge steder.',ebay:'eBay: CSV-filen har titel, pris og beskrivelse klar til at kopiere ind. Send altid med sporing.',bulk:'Bulk: Kort, der er for billige til at sende enkeltvis. Sælg dem samlet på DBA eller som bulk til &Cards.',dba:'DBA enkeltvis: Kort, du selv har valgt at sælge lokalt.'}[T];
+  const tip={np:'Datakilden har ingen pris på disse kort – oftest almindelige trainers og helt nye eller sjældne promoer. Kig hurtigt listen igennem: kender du et kort, der er noget værd, så flyt det. Resten kan flyttes til bulk med knappen herunder.',chk:`Disse kort er mindst ${sellS().rules.condMin} kr. værd, så standen betyder noget for prisen. <b>1)</b> Pluk dem ud af bunkerne (listen er sorteret efter bunke, sæt og nummer). <b>2)</b> Tag et billede af forside og bagside – uden sleeve, på mørk baggrund, lys fra siden så folien ikke spejler. <b>3)</b> Systemet vurderer standen og retter prisen. Kortene kommer først med i salgsfilerne, når standen er sat.`,cm:'Cardmarket: Gå til <b>Sælg → vælg udvidelse</b> og læg kortene op sæt for sæt – CSV-filen er sorteret efter sæt og nummer. Tilbyd brev uden sporing til små ordrer og brev med sporing over ca. 25 €.',ct:'CardTrader: Brug <b>Inventory → Import</b> med CSV-filen (tjek kolonnerne ved upload). Sælg ikke samme eksemplar begge steder.',ebay:'eBay: CSV-filen har titel, pris og beskrivelse klar til at kopiere ind. Send altid med sporing.',bulk:'Bulk: Kort, der er for billige til at sende enkeltvis. Sælg dem samlet på DBA eller som bulk til &Cards.',dba:'DBA enkeltvis: Kort, du selv har valgt at sælge lokalt.'}[T];
   if(tip)h+=`<p class="mut">${tip}</p>`;
   const wait=rows.filter(needChk).length;if(['cm','ct','ebay','dba'].includes(T)&&wait)h+=`<p class="mut">⚠︎ ${wait} kort venter på standvurdering og kommer ikke med i CSV-filen endnu.</p>`;
   if(['cm','ct','ebay','dba'].includes(T)&&rows.length)h+=`<div class="iacts"><button data-sellcsv="${T}">⬇︎ Hent CSV (${rows.filter(l=>!needChk(l)).reduce((t,l)=>t+l.qty,0)} kort)</button><button data-selllisted="${T}">Marker alle som listet</button></div>`;
+  if(T==='np'&&rows.length)h+=`<div class="iacts"><button data-sellnp>Flyt alle ${rows.reduce((t,l)=>t+l.qty,0)} til bulk</button></div>`;
   if(T==='bulk'&&rows.length){h+=bulkPacks(rows);const b=bulkText();h+=`<div class="fbid"><b>DBA-annonce</b> <span class="mut">foreslået pris ${b.pr} kr for ${b.n} kort</span><textarea rows="6" readonly>${esc(b.text)}</textarea><div class="iacts"><button class="sm" data-fcopy="${esc(b.text)}">Kopiér annonce</button><button class="sm" data-selllisted="bulk">Marker alle som listet</button></div></div>`}
   if(T==='chk'&&GRADE_ERR)h+=GRADE_ERR==='nokey'?`<div class="fbid"><b>Standvurdering er ikke slået til endnu.</b><ol class="fsteps"><li>Opret en API-nøgle på <b>console.anthropic.com</b> (API Keys → Create key) og sæt et lille månedligt loft under Billing.</li><li>Åbn Supabase → projektet → <b>Edge Functions → Secrets</b>.</li><li>Tilføj en ny hemmelighed med navnet <code>ANTHROPIC_API_KEY</code> og nøglen som værdi. Del aldrig nøglen i chatten.</li><li>Tag billederne igen.</li></ol></div>`:`<p style="color:#d7263d">${esc(GRADE_ERR)}</p>`;
   if(T==='chk'&&rows.length)h+=`<details class="binx"><summary>🗒 Plukliste (${rows.reduce((t,l)=>t+l.qty,0)} kort)</summary><ul class="fsteps">${rows.map(l=>`<li><b>${esc(VARL[l.v]||'Normal')}-bunken:</b> ${esc(l.n)} · ${esc(l.set)} #${esc(l.no)}${l.qty>1?` (${l.qty} stk)`:''}</li>`).join('')}</ul></details>`;
@@ -943,6 +944,7 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(g('[data-sellman]')){e.stopPropagation();SELL_FIX=null;invModal('sell');return}
   if(b=g('[data-sellfix]')){e.stopPropagation();const bd=S().bad[+b.dataset.sellfix];SELL_FIX=+b.dataset.sellfix;invModal('sell');INV_M.q=[bd.name,bd.no].filter(Boolean).join(' ')||bd.raw;drawInvModal();return}
   if(b=g('[data-sellskip]')){e.stopPropagation();S().bad.splice(+b.dataset.sellskip,1);save();invRender();return}
+  if(g('[data-sellnp]')){e.stopPropagation();S().lots.forEach(l=>{if(l.ch==='np'&&l.st==='klar'){l.ch='bulk';l.chm=true}});save();SELL_TAB='bulk';invRender();return}
   if(g('[data-sellseen]')){e.stopPropagation();delete S().seen;save();invRender();return}
   if(g('[data-selldist]')){e.stopPropagation();S().lots.forEach(l=>{if(l.st==='klar')delete l.chm});distribute();invRender();return}
   if(g('[data-sellprice]')){e.stopPropagation();if(SELL_BUSY)return;S().lots.forEach(l=>{if(DET[l.id])DET[l.id].ts=0});await sellPrices();invRender();return}
@@ -1007,7 +1009,7 @@ document.addEventListener('click',e=>{if(KID)return;const t=e.target;const g=s=>
   if(g('#btnInvest')){e.stopPropagation();openInvest();return}
   if(!$('.invp')&&!$('#box [data-invsave],#invq,[data-invpick]'))return;
   if(g('#invBack')){e.stopPropagation();restoreMain();return}
-  if(b=g('[data-invtab]')){e.stopPropagation();INV_TAB=b.dataset.invtab;invRender();if(INV_TAB==='sell')sellPrices().then(invRender);return}
+  if(b=g('[data-invtab]')){e.stopPropagation();INV_TAB=b.dataset.invtab;invRender();if(INV_TAB==='sell')sellPrices().then(()=>{distribute();invRender()});return}
   if(g('[data-invref]')){e.stopPropagation();invRefresh();return}
   if(b=g('[data-invadd]')){e.stopPropagation();invModal(b.dataset.invadd);return}
   if(b=g('[data-invbuy]')){e.stopPropagation();invModal('hold',b.dataset.invbuy);return}
