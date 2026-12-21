@@ -627,10 +627,10 @@ document.addEventListener('keydown',e=>{if(e.target.id!=='hsJump'||e.key!=='Ente
 
 /* ---- Investering: portefølje, overvågning og køb/salg-signaler (kun Daniel) ---- */
 const FN_MARKET=SUPA_URL+'/functions/v1/kort-market';
-let INV_TAB='rec',INV_H={},INV_ST=null,INV_BUSY=false,INV_M={mode:'hold',q:'',pick:null};
+let INV_OWN='all',INV_TAB='rec',INV_H={},INV_ST=null,INV_BUSY=false,INV_M={mode:'hold',q:'',pick:null};
 const inv=()=>{store.invest=store.invest||{holdings:[],watch:{}};store.invest.holdings=store.invest.holdings||[];store.invest.watch=store.invest.watch||{};return store.invest};
 const invIds=()=>{const I=inv(),s=new Set();I.holdings.forEach(h=>s.add(h.id));Object.keys(I.watch).forEach(id=>s.add(id));
-  for(const[id,x]of Object.entries(store.items))if(x.cat==='dream'||x.cat==='p2')s.add(id);return[...s]};
+  for(const[id,x]of Object.entries(store.items))if(x.own||x.cat==='dream'||x.cat==='p2')s.add(id);return[...s]};
 async function invLoad(){if(!SYNC)return;const ids=invIds();const out={};
   for(let i=0;i<ids.length;i+=400){try{Object.assign(out,await rpc('kort_price_hist',{tok:TOKEN,ids:ids.slice(i,i+400),days:180}))}catch(e){}}
   INV_H=out;try{INV_ST=await rpc('kort_market_status',{tok:TOKEN})}catch(e){}}
@@ -672,6 +672,7 @@ function sellSig(h){if(h.sold)return null;const m=metrics(h.id,h.v);if(!m)return
 function spark(id){const s=series(id);let pts=s;if(pts.length<2){const m=metrics(id);if(!m)return'';pts=[m.a30,m.a7,m.a1||m.cur,m.cur].filter(v=>v!=null);if(pts.length<2)return''}
   const w=110,h=30,mn=Math.min(...pts),mx=Math.max(...pts),rg=mx-mn||1;const d=pts.map((v,i)=>`${(i/(pts.length-1)*w).toFixed(1)},${(h-2-(v-mn)/rg*(h-4)).toFixed(1)}`).join(' ');
   const up=pts[pts.length-1]>=pts[0];return`<svg class="spk" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="${up?'#1f9d55':'#d7263d'}" stroke-width="2" points="${d}"/></svg>`}
+const invByUid=uid=>{if(String(uid).startsWith('o:')){const id=uid.slice(2),x=store.items[id];return x?{own:true,id,x}:null}const h=inv().holdings.find(h=>h.uid===uid);return h?{own:false,id:h.id,x:h}:null};
 const invCard=id=>{const x=store.items[id]||inv().watch[id]?.snap||inv().holdings.find(h=>h.id===id)||CARDS.find(c=>c.id===id)||{id,n:id};return x};
 const chip=(lvl)=>{const c=/^Køb|tag gevinst/.test(lvl)?'#1f9d55':/Overvej/.test(lvl)?'#c8901a':/Vent|Faldende/.test(lvl)?'#d7263d':'#7a7f8c';return`<span class="ichip" style="background:${c}">${esc(lvl)}</span>`};
 function invRow(id,sig,extra=''){const c=invCard(id),m=sig.m;
@@ -679,6 +680,11 @@ function invRow(id,sig,extra=''){const c=invCard(id),m=sig.m;
   <div class="imid"><b>${esc(c.n||'')}</b> <span class="mut">${esc(c.set||'')} · #${esc(c.no||'')}${c.dex?` · #${c.dex}`:''}</span>
   <div>${chip(sig.lvl)} ${sig.why.map(w=>`<span class="iwhy">${esc(w)}</span>`).join('')}</div>${extra}</div>
   <div class="iright">${m?`<b>${kr(m.cur)}</b><span class="mut">30 d: ${m.a30?kr(m.a30):'–'}</span>${spark(id)}`:'<span class="mut">ingen pris</span>'}</div></div>`}
+function portItems(){const I=inv(),out=[];
+  for(const[id,x]of Object.entries(store.items))if(x.own)out.push({src:'own',uid:'o:'+id,id,n:x.n,set:x.set,no:x.no,setId:x.setId,dex:x.dex,img:x.img,qty:1,buy:x.buy,date:x.bdate||'',v:x.v||'',owner:x.owner||''});
+  I.holdings.filter(h=>!h.sold).forEach(h=>out.push({src:'man',...h}));
+  return out}
+function soldItems(){const I=inv();return[...(I.sold||[]),...I.holdings.filter(h=>h.sold)]}
 function invHTML(){const I=inv();
   const st=INV_ST?`${INV_ST.cards} kort overvåges · ${INV_ST.days} dag${INV_ST.days==1?'':'e'} prishistorik · sidst opdateret ${INV_ST.last?new Date(INV_ST.last).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short'}):'–'}`:'Henter status …';
   let h=`<div class="list invp"><div class="lhead"><h2>Investering</h2><div class="acts"><button data-invref>${INV_BUSY?'Opdaterer …':'↻ Opdatér priser nu'}</button><button data-invadd="hold">+ Registrér køb</button><button data-invadd="watch">+ Overvåg kort</button><button id="invBack">← Tilbage</button></div></div>
@@ -686,19 +692,25 @@ function invHTML(){const I=inv();
   <p class="idisc">Signalerne er regler baseret på Cardmarket- og TCGplayer-priser (30/7/1-dages snit, laveste pris og din egen prishistorik). De er ikke finansiel rådgivning – brug dem som en hjælp til at se, hvad der rører sig.</p>
   <div class="tabs">${[['rec','Anbefalinger'],['port','Portefølje'],['watch','Overvågning']].map(([k,l])=>`<button data-invtab="${k}" class="${INV_TAB===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(INV_TAB==='rec'){
-    const sells=I.holdings.filter(x=>!x.sold).map(x=>({x,s:sellSig(x)})).filter(o=>o.s).sort((a,b)=>b.s.sc-a.s.sc);
+    const sells=portItems().map(x=>({x,s:sellSig(x)})).filter(o=>o.s&&o.s.sc>0).sort((a,b)=>b.s.sc-a.s.sc);
     const cand=new Map();Object.entries(I.watch).forEach(([id,w])=>cand.set(id,w.target||null));
     for(const[id,x]of Object.entries(store.items))if((x.cat==='dream'||x.cat==='p2')&&!x.own&&!cand.has(id))cand.set(id,null);
     const buys=[...cand].map(([id,t])=>({id,s:buySig(id,t)})).filter(o=>o.s&&o.s.sc>=2).sort((a,b)=>b.s.sc-a.s.sc||(a.s.m.dip||0)-(b.s.m.dip||0)).slice(0,40);
-    h+=`<h3 class="gh">Sælg-signaler <span class="mut">${sells.length} kort i porteføljen</span></h3>${sells.length?sells.map(o=>invRow(o.x.id,o.s,`<div class="mut">${o.x.qty} stk · ${o.x.v?esc(VARL[o.x.v]||o.x.v)+' · ':''}købt ${esc(o.x.date||'')}</div>`)).join(''):'<p class="mut">Ingen kort i porteføljen endnu. Tryk "+ Registrér køb".</p>'}
+    h+=`<h3 class="gh">Sælg-signaler <span class="mut">${sells.length} af ${portItems().length} kort i jeres samling</span></h3>${sells.length?sells.map(o=>invRow(o.x.id,o.s,`<div class="mut">${o.x.owner?esc(PEOPLE[o.x.owner])+'s kort · ':'Fælles · '}${o.x.v?esc(VARL[o.x.v]||o.x.v)+' · ':''}${o.x.buy?'købt for '+kr(o.x.buy):'købspris ikke angivet'}</div>`)).join(''):'<p class="mut">Ingen sælg-signaler lige nu.</p>'}
     <h3 class="gh">Køb-signaler <span class="mut">blandt ${cand.size} overvågede kort og ønsker (1./2. prio)</span></h3>${buys.length?buys.map(o=>invRow(o.id,o.s,`<div class="iacts"><button class="sm" data-invbuy="${esc(o.id)}">Registrér køb</button>${I.watch[o.id]?'':`<button class="sm" data-invwatch="${esc(o.id)}">Overvåg</button>`}</div>`)).join(''):`<p class="mut">Ingen stærke køb-signaler lige nu.${(INV_ST?.days||0)<7?' Signalerne bliver skarpere, efterhånden som prishistorikken bygges op de næste uger.':''}</p>`}`;
   }else if(INV_TAB==='port'){
-    const act=I.holdings.filter(x=>!x.sold),sold=I.holdings.filter(x=>x.sold);
-    const cost=act.reduce((t,x)=>t+(x.buy||0)*(x.qty||1),0),val=act.reduce((t,x)=>t+(pNow(x.id,x.v)??x.buy??0)*(x.qty||1),0);
+    const act=portItems(),sold=soldItems();
+    const withBuy=act.filter(x=>x.buy>0);
+    const val=act.reduce((t,x)=>t+(pNow(x.id,x.v)??krOf(store.items[x.id]?.p)??0)*(x.qty||1),0);
+    const cost=withBuy.reduce((t,x)=>t+x.buy*(x.qty||1),0),valB=withBuy.reduce((t,x)=>t+(pNow(x.id,x.v)??krOf(store.items[x.id]?.p)??x.buy)*(x.qty||1),0);
     const real=sold.reduce((t,x)=>t+((x.sold.price||0)-(x.buy||0))*(x.qty||1),0);
-    h+=`<div class="sum"><div><span class="mut">Investeret</span><b>${kr(cost)}</b></div><div><span class="mut">Værdi nu</span><b>${kr(val)}</b></div><div><span class="mut">Urealiseret</span><b style="color:${val>=cost?'#1f9d55':'#d7263d'}">${kr(val-cost)} (${pct(cost?val/cost-1:null)})</b></div><div><span class="mut">Realiseret</span><b style="color:${real>=0?'#1f9d55':'#d7263d'}">${kr(real)}</b></div><div><span class="mut">Kort</span><b>${act.reduce((t,x)=>t+(x.qty||1),0)}</b></div></div>`;
-    h+=act.length?`<div class="itable">${act.map(x=>{const s=sellSig(x),now=pNow(x.id,x.v);return invRow(x.id,s,`<div class="iedit"><label>Antal <input type="number" min="1" data-invf="qty" data-uid="${x.uid}" value="${x.qty||1}"></label><label>Købspris/stk <input type="number" min="0" step="1" data-invf="buy" data-uid="${x.uid}" value="${x.buy??''}"> kr</label><label>Dato <input type="date" data-invf="date" data-uid="${x.uid}" value="${esc(x.date||'')}"></label><label>Variant <select data-invf="v" data-uid="${x.uid}">${[['','Normal']].concat(Object.entries(VARL).filter(([k])=>k!=='normal')).map(([k,l])=>`<option value="${k}"${(x.v||'')===k?' selected':''}>${l}</option>`).join('')}</select></label><button class="sm" data-invsell="${x.uid}">Marker solgt</button><button class="sm rm" data-invdel="${x.uid}">Slet</button></div>${now!=null?`<div class="mut">Værdi: ${kr(now*(x.qty||1))}</div>`:''}`)}).join('')}</div>`:'<p class="mut">Ingen kort endnu. Tryk "+ Registrér køb" for at tilføje kort, du har købt som investering.</p>';
-    if(sold.length)h+=`<h3 class="gh">Solgte <span class="mut">${sold.length}</span></h3>${sold.map(x=>{const c=invCard(x.id),g=((x.sold.price||0)-(x.buy||0))*(x.qty||1);return`<div class="irow"><div class="iimg">${pic(c,'low','loading="lazy"')||''}</div><div class="imid"><b>${esc(c.n||'')}</b> <span class="mut">${esc(c.set||'')}</span><div class="mut">${x.qty} stk · købt ${kr(x.buy)} · solgt ${kr(x.sold.price)} (${esc(x.sold.date||'')})</div></div><div class="iright"><b style="color:${g>=0?'#1f9d55':'#d7263d'}">${kr(g)}</b><button class="sm" data-invunsell="${x.uid}">Fortryd</button></div></div>`}).join('')}`;
+    const of=INV_OWN||'all',shown=act.filter(x=>of==='all'||(x.owner||'')===of);
+    h+=`<div class="sum"><div><span class="mut">Kort i samlingen</span><b>${act.length}</b></div><div><span class="mut">Samlet værdi nu</span><b>${kr(val)}</b></div><div><span class="mut">Med købspris</span><b>${withBuy.length}</b></div><div><span class="mut">Gevinst (kort med købspris)</span><b style="color:${valB>=cost?'#1f9d55':'#d7263d'}">${withBuy.length?kr(valB-cost)+' ('+pct(cost?valB/cost-1:null)+')':'–'}</b></div><div><span class="mut">Realiseret</span><b style="color:${real>=0?'#1f9d55':'#d7263d'}">${kr(real)}</b></div></div>
+    <p class="mut">Porteføljen er alle kort, I har markeret som <b>Har</b> i samlingen. Skriv købsprisen på de kort, I kender den for, så regner systemet gevinst og sælg-signaler ud. "+ Registrér køb" lægger kortet i samlingen som Har.</p>
+    <div class="tabs">${[['all','Alle'],['','Fælles'],['daniel','Daniel'],['svend','Svend'],['holger','Holger']].map(([k,l])=>`<button data-invown="${k}" class="${of===k?'on':''}">${l} (${k==='all'?act.length:act.filter(x=>(x.owner||'')===k).length})</button>`).join('')}</div>`;
+    const sorted=[...shown].sort((a,b)=>(pNow(b.id,b.v)??0)-(pNow(a.id,a.v)??0));
+    h+=sorted.length?sorted.map(x=>{const s=sellSig(x),now=pNow(x.id,x.v)??krOf(store.items[x.id]?.p);return invRow(x.id,s,`<div class="mut">${x.owner?esc(PEOPLE[x.owner])+'s kort':'Fælles'}${x.src==='man'?' · registreret i investering':''}</div><div class="iedit">${x.src==='man'?`<label>Antal <input type="number" min="1" data-invf="qty" data-uid="${x.uid}" value="${x.qty||1}"></label>`:''}<label>Købspris <input type="number" min="0" step="1" data-invf="buy" data-uid="${esc(x.uid)}" value="${x.buy??''}" placeholder="?"> kr</label><label>Dato <input type="date" data-invf="date" data-uid="${esc(x.uid)}" value="${esc(x.date||'')}"></label>${isSpecial(x.id)?'':`<label>Variant <select data-invf="v" data-uid="${esc(x.uid)}">${[['','Normal']].concat(Object.entries(VARL).filter(([k])=>k!=='normal')).map(([k,l])=>`<option value="${k}"${(x.v||'')===k?' selected':''}>${l}</option>`).join('')}</select></label>`}<button class="sm" data-invsell="${esc(x.uid)}">Marker solgt</button></div>${now!=null&&(x.qty||1)>1?`<div class="mut">Værdi: ${kr(now*(x.qty||1))}</div>`:''}`)}).join(''):'<p class="mut">Ingen kort her.</p>';
+    if(sold.length)h+=`<h3 class="gh">Solgte <span class="mut">${sold.length}</span></h3>${sold.map(x=>{const c=invCard(x.id),g=((x.sold.price||0)-(x.buy||0))*(x.qty||1);return`<div class="irow"><div class="iimg">${pic(c,'low','loading="lazy"')||''}</div><div class="imid"><b>${esc(c.n||'')}</b> <span class="mut">${esc(c.set||'')}</span><div class="mut">${x.qty||1} stk · købt ${x.buy?kr(x.buy):'?'} · solgt ${kr(x.sold.price)} (${esc(x.sold.date||'')})</div></div><div class="iright"><b style="color:${g>=0?'#1f9d55':'#d7263d'}">${kr(g)}</b><button class="sm" data-invunsell="${esc(x.uid)}">Fortryd</button></div></div>`}).join('')}`;
   }else{
     const ws=Object.entries(I.watch);
     h+=`<p class="mut">Dine 1. og 2. prio-kort overvåges altid automatisk. Her kan du tilføje andre kort og sætte en målpris – så får du et køb-signal, når prisen kommer under.</p>`;
@@ -736,19 +748,25 @@ document.addEventListener('click',e=>{if(KID)return;const t=e.target;const g=s=>
   if(b=g('[data-invpick]')){e.stopPropagation();INV_M.pick=CARDS.find(c=>c.id===b.dataset.invpick);drawInvModal();return}
   if(g('[data-invbackpick]')){e.stopPropagation();INV_M.pick=null;drawInvModal();return}
   if(g('[data-invsave]')){e.stopPropagation();const c=INV_M.pick;if(!c)return;const I=inv();
-    if(INV_M.mode==='hold'){I.holdings.push({uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...snap(c),qty:Math.max(1,+$('#if_qty').value||1),buy:+$('#if_buy').value||0,date:$('#if_date').value,v:$('#if_v').value||''})}
+    if(INV_M.mode==='hold'){let x=store.items[c.id];if(!x){setCat({...c},'have');x=store.items[c.id]}if(x){x.own=true;x.buy=+$('#if_buy').value||0;x.bdate=$('#if_date').value;const v=$('#if_v').value||'';if(v&&!isSpecial(c.id))x.v=v;else delete x.v;x.p=forVar(x.p,x.v,x)}const q=Math.max(1,+$('#if_qty').value||1);if(q>1)I.holdings.push({uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...snap(c),qty:q-1,buy:+$('#if_buy').value||0,date:$('#if_date').value,v:$('#if_v').value||''})}
     else I.watch[c.id]={snap:snap(c),target:+$('#if_target').value||null,added:Date.now()};
     save();$('#modal').classList.remove('open');INV_TAB=INV_M.mode==='hold'?'port':'watch';
     if(!INV_H[c.id])invRefresh();else invRender();return}
   if(b=g('[data-invdel]')){e.stopPropagation();if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Sikker?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Slet'}},3000);return}
     const I=inv();I.holdings=I.holdings.filter(x=>x.uid!==b.dataset.invdel);save();invRender();return}
-  if(b=g('[data-invsell]')){e.stopPropagation();const x=inv().holdings.find(h=>h.uid===b.dataset.invsell);if(!x)return;const now=pNow(x.id,x.v);
+  if(b=g('[data-invown]')){e.stopPropagation();INV_OWN=b.dataset.invown;invRender();return}
+  if(b=g('[data-invsell]')){e.stopPropagation();const r=invByUid(b.dataset.invsell);if(!r)return;const x={...r.x,uid:b.dataset.invsell};const now=pNow(r.id,r.x.v);
     const row=b.closest('.iedit');row.innerHTML=`<label>Salgspris/stk <input type="number" min="0" step="1" id="sp_${x.uid}" value="${now!=null?Math.round(now):''}"> kr</label><label>Dato <input type="date" id="sd_${x.uid}" value="${new Date().toISOString().slice(0,10)}"></label><button class="sm" data-invsellok="${x.uid}">Gem salg</button>`;return}
-  if(b=g('[data-invsellok]')){e.stopPropagation();const x=inv().holdings.find(h=>h.uid===b.dataset.invsellok);if(!x)return;x.sold={price:+$('#sp_'+x.uid).value||0,date:$('#sd_'+x.uid).value};save();invRender();return}
-  if(b=g('[data-invunsell]')){e.stopPropagation();const x=inv().holdings.find(h=>h.uid===b.dataset.invunsell);if(x){delete x.sold;save();invRender()}return}
+  if(b=g('[data-invsellok]')){e.stopPropagation();const uid=b.dataset.invsellok,r=invByUid(uid);if(!r)return;const sp={price:+$('#sp_'+CSS.escape(uid)).value||0,date:$('#sd_'+CSS.escape(uid)).value};
+    if(r.own){const x=r.x,I=inv();I.sold=I.sold||[];I.sold.push({uid:'s'+Date.now().toString(36),id:r.id,n:x.n,set:x.set,no:x.no,setId:x.setId,dex:x.dex,img:x.img,qty:1,buy:x.buy||0,v:x.v||'',owner:x.owner||'',sold:sp});x.own=false;delete x.owner;delete x.trade;if(store.binder?.[x.dex]===r.id)delete store.binder[x.dex];if(!x.cat){delete store.items[r.id]}}
+    else r.x.sold=sp;save();invRender();return}
+  if(b=g('[data-invunsell]')){e.stopPropagation();const uid=b.dataset.invunsell,I=inv();const h=I.holdings.find(h=>h.uid===uid);if(h){delete h.sold;save();invRender();return}
+    const i=(I.sold||[]).findIndex(s=>s.uid===uid);if(i>=0){const s=I.sold[i];let x=store.items[s.id];if(!x){setCat({...s,dex:s.dex},'have');x=store.items[s.id]}if(x){x.own=true;if(s.buy)x.buy=s.buy;if(s.owner)x.owner=s.owner;if(s.v)x.v=s.v}I.sold.splice(i,1);save();invRender()}return}
 },true);
 document.addEventListener('change',e=>{if(KID)return;const t=e.target;
-  if(t.dataset?.invf){e.stopPropagation();const x=inv().holdings.find(h=>h.uid===t.dataset.uid);if(!x)return;const f=t.dataset.invf;x[f]=f==='qty'||f==='buy'?(+t.value||0):t.value;save();invRender();return}
+  if(t.dataset?.invf){e.stopPropagation();const r=invByUid(t.dataset.uid);if(!r)return;const f=t.dataset.invf,x=r.x;
+    if(r.own){if(f==='buy'){if(+t.value>0)x.buy=+t.value;else delete x.buy}else if(f==='date')x.bdate=t.value;else if(f==='v'){if(t.value)x.v=t.value;else delete x.v;x.p=forVar(x.p,x.v,x)}}
+    else x[f]=f==='qty'||f==='buy'?(+t.value||0):t.value;save();invRender();return}
   if(t.dataset?.invw){e.stopPropagation();const w=inv().watch[t.dataset.invw];if(w){w.target=+t.value||null;save();invRender()}}},true);
 
 function kidTile(x,extra=''){const it=store.items[x.id];return `<div class="dx${it?.own?' own':''}"><div class="dn">#${String(x.dex).padStart(4,'0')} ${esc(species.find(s=>s.dex===x.dex)?.name||x.n)}</div>${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}<div class="s">${esc(x.set||'')}</div><div class="kpr" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px">${extra}${it?.own?`<span class="tg" style="background:${it.owner?PCOL[it.owner]:'var(--have)'}">✓ ${esc(ownerTxt(it))}</span>`:''}</div></div>`}
