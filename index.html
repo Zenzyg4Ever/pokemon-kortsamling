@@ -162,6 +162,10 @@ body.svend #q,body.svend label:has(#onlyMissing){display:none}
 .invform{display:grid;grid-template-columns:170px 1fr;gap:16px}.invform label{display:flex;flex-direction:column;gap:3px;margin:8px 0;font-size:14px;max-width:260px}
 #invq{width:100%;margin:4px 0}
 @media(max-width:600px){.irow{grid-template-columns:44px minmax(0,1fr)}.iright{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.invform{grid-template-columns:1fr}}
+.fbud{width:90px;font-size:20px;font-weight:700;padding:2px 6px;min-height:0}
+.fsteps{margin:6px 0 10px 18px;font-size:14px}.fsteps li{margin:3px 0}
+.fbid{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-width:560px}.fbid textarea{width:100%;font-size:13px}.fbid input{width:90px}
+a.btnl{display:inline-block;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--panel)}
 </style>
 </head>
 <body>
@@ -691,7 +695,7 @@ function invHTML(){const I=inv();
   let h=`<div class="list invp"><div class="lhead"><h2>Investering</h2><div class="acts"><button data-invref>${INV_BUSY?'Opdaterer …':'↻ Opdatér priser nu'}</button><button data-invadd="hold">+ Registrér køb</button><button data-invadd="watch">+ Overvåg kort</button><button id="invBack">← Tilbage</button></div></div>
   <p class="mut" style="margin:0 0 4px">${st}</p>
   <p class="idisc">Signalerne er regler baseret på Cardmarket- og TCGplayer-priser (30/7/1-dages snit, laveste pris og din egen prishistorik). De er ikke finansiel rådgivning – brug dem som en hjælp til at se, hvad der rører sig.</p>
-  <div class="tabs">${[['rec','Anbefalinger'],['port','Portefølje'],['watch','Overvågning']].map(([k,l])=>`<button data-invtab="${k}" class="${INV_TAB===k?'on':''}">${l}</button>`).join('')}</div>`;
+  <div class="tabs">${[['rec','Anbefalinger'],['fund','Fund & alarmer'],['port','Portefølje'],['watch','Overvågning']].map(([k,l])=>`<button data-invtab="${k}" class="${INV_TAB===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(INV_TAB==='rec'){
     const sells=portItems().map(x=>({x,s:sellSig(x)})).filter(o=>o.s&&o.s.sc>0).sort((a,b)=>b.s.sc-a.s.sc);
     const cand=new Map();Object.entries(I.watch).forEach(([id,w])=>cand.set(id,w.target||null));
@@ -699,6 +703,7 @@ function invHTML(){const I=inv();
     const buys=[...cand].map(([id,t])=>({id,s:buySig(id,t)})).filter(o=>o.s&&o.s.sc>=2).sort((a,b)=>b.s.sc-a.s.sc||(a.s.m.dip||0)-(b.s.m.dip||0)).slice(0,40);
     h+=`<h3 class="gh">Sælg-signaler <span class="mut">${sells.length} af ${portItems().length} kort i jeres samling</span></h3>${sells.length?sells.map(o=>invRow(o.x.id,o.s,`<div class="mut">${o.x.owner?esc(PEOPLE[o.x.owner])+'s kort · ':'Fælles · '}${o.x.v?esc(VARL[o.x.v]||o.x.v)+' · ':''}${o.x.buy?'købt for '+kr(o.x.buy):'købspris ikke angivet'}</div>`)).join(''):'<p class="mut">Ingen sælg-signaler lige nu.</p>'}
     <h3 class="gh">Køb-signaler <span class="mut">blandt ${cand.size} overvågede kort og ønsker (1./2. prio)</span></h3>${buys.length?buys.map(o=>invRow(o.id,o.s,`<div class="iacts"><button class="sm" data-invbuy="${esc(o.id)}">Registrér køb</button>${I.watch[o.id]?'':`<button class="sm" data-invwatch="${esc(o.id)}">Overvåg</button>`}</div>`)).join(''):`<p class="mut">Ingen stærke køb-signaler lige nu.${(INV_ST?.days||0)<7?' Signalerne bliver skarpere, efterhånden som prishistorikken bygges op de næste uger.':''}</p>`}`;
+  }else if(INV_TAB==='fund'){h+=fundHTML();
   }else if(INV_TAB==='port'){
     const act=portItems(),sold=soldItems();
     const withBuy=act.filter(x=>x.buy>0);
@@ -718,6 +723,59 @@ function invHTML(){const I=inv();
     h+=ws.length?ws.map(([id,w])=>{const s=buySig(id,w.target)||{lvl:'Ingen data endnu',why:['Prisen hentes ved næste opdatering'],m:null};return invRow(id,s,`<div class="iedit"><label>Målpris <input type="number" min="0" step="1" data-invw="${esc(id)}" value="${w.target??''}"> kr</label><button class="sm" data-invbuy="${esc(id)}">Registrér køb</button><button class="sm rm" data-invunwatch="${esc(id)}">Fjern</button></div>`)}).join(''):'<p class="mut">Ingen ekstra kort overvåges endnu.</p>';
   }
   return h+'</div>'}
+
+/* ---- Fund & alarmer ---- */
+const FN_SCAN=SUPA_URL+'/functions/v1/kort-scan';
+let INV_F=null,FUND_F='all',FUND_BID={},FUND_MSG='';
+const scanS=()=>{store.scan=store.scan||{};return store.scan};
+function budgetNow(){const ym=new Date().toISOString().slice(0,7),I=inv(),S=scanS();const dep=Number(S.monthly??1000);let sold=0,bought=0;
+  (I.sold||[]).forEach(x=>{if(String(x.sold?.date||'').startsWith(ym))sold+=(x.sold.price||0)*(x.qty||1)});
+  (I.holdings||[]).forEach(h=>{if(String(h.date||'').startsWith(ym))bought+=(h.buy||0)*(h.qty||1);if(h.sold&&String(h.sold.date||'').startsWith(ym))sold+=(h.sold.price||0)*(h.qty||1)});
+  Object.values(store.items).forEach(x=>{if(x.own&&x.buy&&String(x.bdate||'').startsWith(ym))bought+=x.buy});return{dep,sold,bought,avail:dep+sold-bought}}
+async function fundLoad(){try{INV_F=await rpc('kort_finds_get',{tok:TOKEN,lim:300})}catch(e){INV_F=[]}}
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' t':Math.round(m/1440)+' d'};
+function bidOf(f){const p=Number(f.price)||0;return Math.max(10,Math.floor(p*0.75/25)*25||Math.round(p*0.75))}
+function bidText(f){const b=FUND_BID[f.id]??bidOf(f);return`Hej! Jeg er interesseret i din annonce "${f.title}". Vil du tage ${b} kr. for det? Jeg kan betale med MobilePay med det samme og hente, eller betale for forsendelse. Mvh Daniel`}
+function fundHTML(){const S=scanS(),B=budgetNow();let h='';
+  h+=`<div class="sum"><div><span class="mut">Månedligt indskud</span><b><input type="number" class="fbud" data-scanf="monthly" value="${S.monthly??1000}" min="0" step="100"> kr</b></div><div><span class="mut">Solgt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.sold)}</b></div><div><span class="mut">Købt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.bought)}</b></div><div><span class="mut">Tilbage at købe for</span><b style="color:${B.avail>0?'#1f9d55':'#d7263d'}">${kr(B.avail)}</b></div></div>`;
+  h+=`<details class="binx" ${S.topic?'':'open'}><summary>⚙︎ Alarmer og søgninger</summary>
+  ${S.topic?`<p><b>Push er sat op.</b> Emne: <code>${esc(S.topic)}</code> <button class="sm" data-fcopy="${esc(S.topic)}">Kopiér</button></p>`:`<p>Alarmer sendes som push via den gratis app <b>ntfy</b>. Tryk på knappen, så laver jeg et hemmeligt emne til dig.</p><button data-fsetup>Opret alarmer</button>`}
+  ${S.topic?`<ol class="fsteps"><li>Installér appen <b>ntfy</b> (App Store / Google Play).</li><li>Tryk <b>+</b> og skriv emnet <code>${esc(S.topic)}</code> (server: ntfy.sh).</li><li>Tryk <b>Send test</b> herunder – så skal der komme en notifikation.</li></ol>
+  <div class="iacts"><button data-ftest>Send test</button><label class="bfp"><input type="checkbox" data-scanf="push"${S.push!==false?' checked':''}> Send push</label><label class="bfp"><input type="checkbox" data-scanf="dba"${S.dba!==false?' checked':''}> Scan DBA</label><label class="bfp"><input type="checkbox" data-scanf="shops"${S.shops!==false?' checked':''}> Scan butikker</label></div>`:''}
+  <p style="margin-top:10px"><b>DBA-søgeord</b> <span class="mut">(én pr. linje – scannes hver halve time)</span></p><textarea data-scanf="kw" rows="5" style="width:100%;max-width:520px">${esc((S.kw&&S.kw.length?S.kw:['pokemon samling','pokemon booster box','pokemon display','pokemon elite trainer box','pokemon kort bunke','pokemon psa']).join('\n'))}</textarea>
+  <p class="mut">Regler: Enkeltkort i butikker giver alarm ved mindst 30 % under EU-prisen og mindst 25 kr. sparet (kun kort på dine 1./2. prio-lister og overvågning). DBA-annoncer giver alarm, når prisen er under dit budget. Butikker scannes hver 2. time, DBA hver halve time. Max 8 push pr. scanning.</p></details>`;
+  h+=`<div class="iacts" style="margin:10px 0"><button data-fscan>${FUND_MSG||'↻ Scan nu'}</button></div>`;
+  if(!INV_F)return h+'<p class="mut">Henter fund …</p>';
+  const fl=INV_F.filter(f=>FUND_F==='all'?f.status!=='afvist':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':FUND_F==='dba'?f.source==='DBA'&&f.status!=='afvist':FUND_F==='buy'?f.status==='købt':f.status==='afvist');
+  const cnt=k=>INV_F.filter(f=>k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':k==='dba'?f.source==='DBA'&&f.status!=='afvist':k==='buy'?f.status==='købt':k==='no'?f.status==='afvist':f.status!=='afvist').length;
+  h+=`<div class="tabs">${[['all','Alle'],['deal','Kort under pris'],['dba','DBA'],['buy','Købt'],['no','Afviste']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  h+=fl.slice(0,150).map(f=>{const deal=f.kind==='enkeltkort';const c=f.card_id?invCard(f.card_id):null;
+    return`<div class="irow"><div class="iimg">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="">`:''}</div>
+    <div class="imid"><b>${esc(f.title||'')}</b> <span class="mut">${esc(f.source)}${f.data?.place?' · '+esc(f.data.place):''} · ${ago(f.created)}${f.keyword?' · "'+esc(f.keyword)+'"':''}</span>
+    <div>${deal?`<span class="ichip" style="background:#1f9d55">${Math.round(f.discount*100)} % under EU-pris</span><span class="iwhy">EU-pris ca. ${kr(f.market)}</span>`:''}${f.notified?'<span class="iwhy">🔔 push sendt</span>':''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}</div>
+    <div class="iacts"><a class="btnl" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.source==='DBA'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button>`:''}${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Afvis</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}</div>
+    ${FUND_BID[f.id]!=null?`<div class="fbid"><label>Bud <input type="number" data-fbidv="${esc(f.id)}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="sm" data-fcopy="${esc(bidText(f))}">Kopiér besked</button><span class="mut">Indsæt beskeden i DBA-chatten og send den selv.</span></div>`:''}</div>
+    <div class="iright"><b>${f.price!=null?kr(Number(f.price)):'–'}</b></div></div>`}).join('')||'<p class="mut">Ingen fund her endnu.</p>';
+  return h}
+async function fundRefresh(){await fundLoad();invRender()}
+document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e.target,g=s=>t.closest(s);let b;
+  if(g('[data-invtab="fund"]')&&!INV_F){setTimeout(fundRefresh,0)}
+  if(b=g('[data-ff]')){e.stopPropagation();FUND_F=b.dataset.ff;invRender();return}
+  if(g('[data-fsetup]')){e.stopPropagation();const a=new Uint8Array(9);crypto.getRandomValues(a);scanS().topic='pokekort-'+[...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,14);save();invRender();return}
+  if(b=g('[data-fcopy]')){e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.fcopy);b.textContent='Kopieret ✓'}catch(_){b.textContent='Kunne ikke kopiere'}return}
+  if(g('[data-ftest]')){e.stopPropagation();const bt=g('[data-ftest]');bt.textContent='Sender …';queueSync&&await pushSync?.();try{const r=await fetch(FN_SCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,test:true})});const j=await r.json();bt.textContent=j.pushed?'Sendt ✓ – tjek telefonen':'Kunne ikke sende'}catch(_){bt.textContent='Fejl'}return}
+  if(g('[data-fscan]')){e.stopPropagation();FUND_MSG='Scanner … (op til et minut)';invRender();try{await pushSync?.();const r=await fetch(FN_SCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,shops:true})});const j=await r.json();FUND_MSG=`✓ ${j.fresh||0} nye fund · scan igen`}catch(_){FUND_MSG='Fejl – prøv igen'}await fundRefresh();return}
+  const setSt=async(id,st)=>{const f=INV_F.find(x=>x.id===id);if(f)f.status=st;invRender();try{await rpc('kort_find_set',{tok:TOKEN,fid:id,st})}catch(_){}};
+  if(b=g('[data-fno]')){e.stopPropagation();setSt(b.dataset.fno,'afvist');return}
+  if(b=g('[data-fyes]')){e.stopPropagation();setSt(b.dataset.fyes,'ny');return}
+  if(b=g('[data-fbought]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbought);setSt(b.dataset.fbought,'købt');if(f?.card_id){invModal('hold',f.card_id);setTimeout(()=>{const i=$('#if_buy');if(i)i.value=Math.round(f.price)},50)}return}
+  if(b=g('[data-fbid]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbid);if(f){if(FUND_BID[f.id]!=null)delete FUND_BID[f.id];else FUND_BID[f.id]=bidOf(f)}invRender();return}
+},true);
+document.addEventListener('change',e=>{if(KID)return;const t=e.target;
+  if(t.dataset?.fbidv){e.stopPropagation();FUND_BID[t.dataset.fbidv]=+t.value||0;invRender();return}
+  const k=t.dataset?.scanf;if(!k)return;e.stopPropagation();const S=scanS();
+  if(k==='kw')S.kw=t.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);else if(k==='monthly')S.monthly=Math.max(0,+t.value||0);else S[k]=t.checked;save();invRender()},true);
+
 function showInvest(){$('#main').innerHTML=invHTML();scrollTo(0,0)}
 function invRender(){if(!$('.invp'))return;const y=scrollY;$('#main').innerHTML=invHTML();scrollTo(0,y)}
 async function openInvest(){$('#main').innerHTML='<div class="list invp"><h2>Investering</h2><p class="mut">Henter priser …</p></div>';await invLoad();showInvest()}
