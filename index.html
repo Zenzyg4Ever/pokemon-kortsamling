@@ -838,7 +838,7 @@ function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[]
       const l2=line.replace(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i,'');const m=l2.match(/\b([A-Za-z]{0,5}\d{1,3}[a-z]?)\s*\/\s*([A-Za-z]{0,3}\d{1,3})\b/)||l2.match(/#\s*([A-Za-z]{0,5}\d{1,3}[a-z]?)\b/)||l2.match(/\b([A-Z]{2,5}\d{1,3})\b/)||l2.match(/\b(\d{1,3})\s*$/);
       no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setInLine(m?l2.slice(0,m.index)+' '+l2.slice(m.index+m[0].length):l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO)\b/)||l2.match(/near mint|excellent|(lightly |moderately |heavily )?played/i)||[''])[0]);
       name=m?l2.slice(0,m.index).replace(/[-–|,(]+\s*$/,'').trim():l2;if(setIds){const sn=SETS[setIds[0]].name;name=name.replace(new RegExp(sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/[-–|,(]+\s*$/,'').trim()}}
-    if(!raw.trim())return;if(BASIC_E.test(String(name||'').trim())&&!/holo|reverse|full|gold|secret/i.test(raw)){energy+=qty;return}const c=findCard(name,no,setIds,total,hasHead?null:raw);
+    if(!raw.trim())return;if(BASIC_E.test(String(name||'').trim())&&!/holo|reverse|full|gold|secret/i.test(raw)&&!(setIds&&String(SETS[setIds[0]]?.date||'9999')<'2011')){energy+=qty;return}const c=findCard(name,no,setIds,total,hasHead?null:raw);
     if(c.length===1){const o=cardObj(CARDS.indexOf(c[0]));ok.push({...snap(o),qty,cond,lang,v:isSpecial(o.id)?'':v})}
     else bad.push({raw,name,no,qty,cond,v,n:c.length})});
   return{ok,bad,energy}}
