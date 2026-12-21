@@ -820,7 +820,7 @@ function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[]
       setIds=setMatch(r[idx.code])||setMatch(r[idx.set]);qty=Math.max(1,parseInt(r[idx.qty])||1);cond=condOf(r[idx.cond]);lang=r[idx.lang]||'English';v=vOf(r[idx.v])}
     else{const line=raw.trim();const q=line.match(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i);if(q){qty=+(q[1]||q[2]);}
       const l2=line.replace(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i,'');const m=l2.match(/\b([A-Za-z]{0,5}\d{1,3}[a-z]?)\s*\/\s*([A-Za-z]{0,3}\d{1,3})\b/)||l2.match(/#\s*([A-Za-z]{0,5}\d{1,3}[a-z]?)\b/)||l2.match(/\b([A-Z]{2,5}\d{1,3})\b/)||l2.match(/\b(\d{1,3})\s*$/);
-      no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setMatch(l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO|near mint|excellent|played)\b/i)||[''])[0]);
+      no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setMatch(l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO)\b/)||l2.match(/near mint|excellent|(lightly |moderately |heavily )?played/i)||[''])[0]);
       name=m?l2.slice(0,m.index).replace(/[-–|,(]+\s*$/,'').trim():l2;if(setIds){const sn=SETS[setIds[0]].name;name=name.replace(new RegExp(sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/[-–|,(]+\s*$/,'').trim()}}
     if(!raw.trim())return;const c=findCard(name,no,setIds,total,hasHead?null:raw);
     if(c.length===1){const o=cardObj(CARDS.indexOf(c[0]));ok.push({...snap(o),qty,cond,lang,v:isSpecial(o.id)?'':v})}
@@ -844,7 +844,7 @@ function exportCh(ch){const L=sellS().lots.filter(l=>l.ch===ch&&l.st!=='solgt').
 function bulkText(){const L=sellS().lots.filter(l=>l.ch==='bulk'&&l.st!=='solgt');const n=L.reduce((t,l)=>t+l.qty,0),rev=L.filter(l=>l.v==='reverse'||l.v==='holo').reduce((t,l)=>t+l.qty,0);
   const val=L.reduce((t,l)=>t+(lotRef(l)||0.3)*l.qty,0),pr=Math.max(Math.round(n*0.35/5)*5,Math.round(val*0.5/5)*5);
   const sets=[...new Set(L.map(l=>l.set))].slice(0,8);
-  return{n,pr,text:`Pokémon kort – ${n} stk. engelske kort\n\n${n} Pokémon-kort fra bl.a. ${sets.join(', ')}${rev?`. Heraf ${rev} holo/reverse holo`:''}. Alle kort er gennemgået, ingen dubletter af energikort. Perfekt til børn, der vil i gang, eller til at fylde mappen op.\n\nPris: ${pr} kr. Kan sendes med DAO/PostNord for købers regning eller hentes i Mårslet/Aarhus C.`}}
+  return{n,pr,text:`Pokémon kort – ${n} stk. engelske kort\n\n${n} Pokémon-kort fra bl.a. ${sets.join(', ')}${rev?`. Heraf ${rev} holo/reverse holo`:''}. Ingen energikort. Blandet stand – se billederne. Perfekt til børn, der vil i gang, eller til at fylde mappen op.\n\nPris: ${pr} kr. Kan sendes med DAO/PostNord for købers regning eller hentes i Mårslet/Aarhus C.`}}
 /* visning */
 function sellRow(l){const eu=lotEU(l),us=lotUS(l),p=lotPrice(l),vs=isSpecial(l.id)?[]:availVars(l.id).length?availVars(l.id):['normal','reverse','holo'];
   return`<div class="irow" data-lot="${l.uid}"><div class="iimg">${pic({...l,v:l.v},'low',`data-zoom="${esc(l.id)}" loading="lazy"`)||''}</div>
@@ -864,7 +864,7 @@ function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;const act=L.filter(l=>l.s
   <ol class="fsteps"><li>Scan kortene i en scanner-app (fx Pullvue eller TCGplayer) og eksportér/del listen som CSV eller tekst.</li><li>Upload filen eller indsæt listen herunder. Én linje pr. kort virker også, fx <code>Charizard ex 199/165</code> eller <code>3x Pikachu SVI 063</code>.</li><li>Tryk <b>Importér</b> – så finder jeg kortene, henter priser og fordeler dem.</li></ol>
   <div class="iacts"><input type="file" id="sellFile" accept=".csv,.txt,text/csv,text/plain"><button data-sellimp>Importér</button><button data-sellman>+ Tilføj kort manuelt</button>${trade.length?`<button data-selltrade>+ Tilføj ${trade.length} "kan byttes" fra samlingen</button>`:''}</div>
   <textarea id="sellTxt" rows="5" style="width:100%;margin-top:8px" placeholder="Indsæt CSV eller liste her …"></textarea>
-  ${S.bad?.length?`<p><b>${S.bad.length} linjer kunne ikke matches sikkert:</b></p>${S.bad.map((b,i)=>`<div class="iwhy" style="display:flex;gap:8px;align-items:center;margin:3px 0">${esc(b.raw)} <span class="mut">${b.n>1?b.n+' mulige kort':'ikke fundet'}</span><button class="sm" data-sellfix="${i}">Find kort</button><button class="sm rm" data-sellskip="${i}">Drop</button></div>`).join('')}`:''}</details>
+  ${S.bad?.length?`<p><b>${S.bad.length} ${S.bad.length===1?'linje':'linjer'} kunne ikke matches sikkert:</b></p>${S.bad.map((b,i)=>`<div class="iwhy" style="display:flex;gap:8px;align-items:center;margin:3px 0">${esc(b.raw)} <span class="mut">${b.n>1?b.n+' mulige kort':'ikke fundet'}</span><button class="sm" data-sellfix="${i}">Find kort</button><button class="sm rm" data-sellskip="${i}">Drop</button></div>`).join('')}`:''}</details>
   <details class="binx"><summary>⚙︎ Fordelingsregler</summary>
   <div class="iedit" style="flex-direction:column;align-items:flex-start;gap:8px">
   <label>Under <input type="number" data-sellr="bulk" value="${R.bulk}" min="0" step="1" style="width:64px"> kr → <b>Bulk</b> (sælges samlet på DBA eller til &Cards)</label>
