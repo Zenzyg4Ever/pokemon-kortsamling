@@ -767,7 +767,7 @@ const CONDS=[['NM','Near Mint',1],['EX','Excellent',0.85],['GD','Good',0.7],['LP
 const condF=c=>(CONDS.find(x=>x[0]===c)||CONDS[0])[2];
 let SELL_TAB='cm',SELL_MSG='',SELL_BUSY=false;
 const sellS=()=>{const I=inv();I.sell=I.sell||{lots:[],rules:{}};const r=I.sell.rules;
-  const d={bulk:7,ebayMin:300,ebayX:1.5,ctPct:25,under:5,dbaMin:0};for(const k in d)if(r[k]==null)r[k]=d[k];return I.sell};
+  const d={bulk:20,ebayMin:300,ebayX:1.5,ctPct:25,under:5,dbaMin:0};for(const k in d)if(r[k]==null)r[k]=d[k];return I.sell};
 const lotKey=l=>[l.id,l.v||'',l.cond||'NM',l.lang||'English'].join('|');
 /* priser */
 function lotEU(l){const p=DET[l.id]?.p;if(!p)return null;const e=l.v==='reverse'?(p.eurRev??null):p.eur;return e>0?e*EUR:null}
@@ -826,7 +826,7 @@ function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[]
     if(c.length===1){const o=cardObj(CARDS.indexOf(c[0]));ok.push({...snap(o),qty,cond,lang,v:isSpecial(o.id)?'':v})}
     else bad.push({raw,name,no,qty,cond,v,n:c.length})});
   return{ok,bad}}
-function addLots(arr,src){const S=sellS();let n=0;arr.forEach(o=>{const l={uid:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),id:o.id,n:o.n,img:o.img,set:o.set,setId:o.setId,no:o.no,dex:o.dex,v:o.v||'',cond:o.cond||'NM',lang:o.lang||'English',qty:o.qty||1,src:src||'scan',st:'klar',added:Date.now()};
+function addLots(arr,src){const S=sellS();let n=0;arr.forEach(o=>{const l={uid:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),id:o.id,n:o.n,img:o.img,set:o.set,setId:o.setId,no:o.no,dex:o.dex||dexOf(o.id),v:o.v||'',cond:o.cond||'NM',lang:o.lang||'English',qty:o.qty||1,src:src||'scan',st:'klar',added:Date.now()};
     const same=S.lots.find(x=>x.st==='klar'&&x.src===l.src&&lotKey(x)===lotKey(l)&&!x.pm);if(same){same.qty+=l.qty}else S.lots.push(l);n+=l.qty});save();return n}
 async function sellPrices(){const S=sellS();let ids=[...new Set(S.lots.filter(l=>l.st!=='solgt').map(l=>l.id))].filter(id=>!DET[id]?.p||Date.now()-(DET[id].ts||0)>3*864e5);
   for(const id of ids.filter(id=>!DET[id]))await idb.get('d:'+id).then(c=>{if(c&&Date.now()-c.ts<3*864e5)DET[id]=c});
@@ -854,12 +854,31 @@ function sellRow(l){const eu=lotEU(l),us=lotUS(l),p=lotPrice(l),vs=isSpecial(l.i
   <select data-lotf="cond">${CONDS.map(c=>`<option value="${c[0]}"${l.cond===c[0]?' selected':''}>${c[0]} – ${c[1]}</option>`).join('')}</select>
   <select data-lotf="ch">${Object.entries(CH).map(([k,t])=>`<option value="${k}"${l.ch===k?' selected':''}>${t}</option>`).join('')}</select>
   <label>Pris <input type="number" min="0" step="0.5" data-lotf="pm" value="${p!=null?Math.round(p*10)/10:''}" style="width:72px"> kr</label></div>
-  <div class="iacts">${l.st==='listet'?'<span class="ichip" style="background:#2b6cb0">Listet</span>':''}${l.st==='solgt'?`<span class="ichip" style="background:#7a3cc4">Solgt ${kr(l.sold?.price)}</span><button class="sm" data-lotunsold>Fortryd</button>`:`<button class="sm" data-lotsold>Solgt</button><button class="sm rm" data-lotdel>Fjern</button>`}</div></div>
+  <div class="iacts">${l.ch!=='bulk'&&p!=null?`<span class="iwhy">📦 ${p<30?'Sleeve + pap i kuvert':p<300?'Sleeve + toploader':'Sleeve + toploader, send med sporing'}</span>`:''}${l.st==='listet'?'<span class="ichip" style="background:#2b6cb0">Listet</span>':''}${l.st==='solgt'?`<span class="ichip" style="background:#7a3cc4">Solgt ${kr(l.sold?.price)}</span><button class="sm" data-lotunsold>Fortryd</button>`:`<button class="sm" data-lotsold>Solgt</button><button class="sm rm" data-lotdel>Fjern</button>`}</div></div>
   <div class="iright"><b>${p!=null?eur(p):'–'}</b><span class="mut">${p!=null?kr(p)+(l.qty>1?` · i alt ${kr(p*l.qty)}`:''):DET[l.id]?'ingen pris':'henter pris …'}</span><span class="mut" title="Cardmarket trend">EU: ${eu!=null?kr(eu):'–'}</span><span class="mut" title="TCGplayer">USA: ${us!=null?kr(us):'–'}</span></div></div>`}
-function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;const act=L.filter(l=>l.st!=='solgt');
+
+let DEXOF=null;const dexOf=id=>{if(!DEXOF){DEXOF={};for(const[d,a]of Object.entries(BY))a.forEach(i=>{DEXOF[CARDS[i][0]]=+d})}return DEXOF[id]};
+const STARTERS=new Set([1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912]);
+function sellAdvice(act){if(!act.length)return'';const R=sellS().rules,q=l=>l.qty;
+  const n=act.reduce((t,l)=>t+l.qty,0),single=act.filter(l=>l.ch!=='bulk'),bulk=act.filter(l=>l.ch==='bulk');
+  const sn=single.reduce((t,l)=>t+l.qty,0),sv=single.reduce((t,l)=>t+(lotPrice(l)||0)*l.qty,0),bn=bulk.reduce((t,l)=>t+l.qty,0),bv=bulk.reduce((t,l)=>t+(lotRef(l)||0)*l.qty,0);
+  const top=[...single].sort((a,b)=>(lotPrice(b)||0)-(lotPrice(a)||0)).slice(0,5);const nop=act.filter(l=>lotRef(l)==null&&DET[l.id]).length;
+  return`<div class="fbid" style="margin-bottom:12px"><b>Anbefaling</b><p style="margin:6px 0">Af <b>${n}</b> kort er <b>${sn}</b> værd at sælge enkeltvis (ca. ${kr(sv)} i alt). De øvrige <b>${bn}</b> kort er under ${R.bulk} kr. og bør sælges samlet – de er ca. ${kr(bv)} værd på papiret, men realistisk får du omkring det halve for dem som bulk.</p>
+  ${top.length?`<p class="mut" style="margin:4px 0">Mest værdifulde: ${top.map(l=>`${esc(l.n)} (${kr(lotPrice(l))})`).join(', ')}.</p>`:''}
+  ${nop?`<p class="mut" style="margin:4px 0">${nop} kort har ingen pris – tjek dem under Cardmarket.</p>`:''}
+  <p class="mut" style="margin:4px 0">Læg de ${sn} kort til side i en bunke for sig, så du hurtigt kan finde dem, når de bliver solgt.</p></div>`}
+function bulkPacks(rows){const all=rows.flatMap(l=>Array(l.qty).fill(l));if(all.length<20)return'';const used=new Set(),packs=[];
+  const shiny=all.filter(l=>l.v&&l.v!=='normal'||isSpecial(l.id));
+  const byDex={};all.forEach((l,i)=>{const dx=l.dex||dexOf(l.id);if(dx)(byDex[dx]=byDex[l.dex]||[]).push(i)});
+  Object.entries(byDex).filter(([d,a])=>a.length>=8).sort((a,b)=>b[1].length-a[1].length).slice(0,4).forEach(([d,a])=>{packs.push(`${a.length} × ${esc(all[a[0]].n.replace(/ (ex|V|VMAX|GX)$/,''))}-kort`);a.forEach(i=>used.add(i))});
+  const st=all.filter((l,i)=>!used.has(i)&&STARTERS.has(+(l.dex||dexOf(l.id))));if(st.length>=10)packs.push(`${st.length} starter-Pokémon (fx Charmander, Squirtle, Bulbasaur)`);
+  const rest=all.length-used.size-(st.length>=10?st.length:0);
+  return`<div class="fbid" style="margin-bottom:10px"><b>Forslag til pakker</b><ul class="fsteps" style="margin:6px 0">${packs.map(p=>`<li>Temapakke: ${p}</li>`).join('')}${shiny.length?`<li>Fordel de ${shiny.length} holo/reverse/specielle kort i pakkerne og skriv "inkl. ${shiny.length} holos" – det sælger.</li>`:''}<li>Resten (${rest} kort) i bunker af 100 eller 200 stk.</li></ul><p class="mut">Temapakker til børn sælger ofte bedre end tilfældig bulk.</p></div>`}
+function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;let h0;const act=L.filter(l=>l.st!=='solgt');
   const tot=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+(lotPrice(l)||0)*l.qty,0),cnt=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+l.qty,0);
   const trade=Object.entries(store.items).filter(([id,x])=>x.own&&x.trade&&!L.some(l=>l.src==='own'&&l.id===id&&l.st!=='solgt'));
-  let h=`<div class="sum">${['cm','ct','ebay','bulk','dba'].filter(k=>k!=='dba'||cnt('dba')).map(k=>`<div><span class="mut">${CH[k]}</span><b>${cnt(k)} kort</b><span class="mut">${kr(tot(k))}</span></div>`).join('')}</div>
+  h0=sellAdvice(act);
+  let h=h0+`<div class="sum">${['cm','ct','ebay','bulk','dba'].filter(k=>k!=='dba'||cnt('dba')).map(k=>`<div><span class="mut">${CH[k]}</span><b>${cnt(k)} kort</b><span class="mut">${kr(tot(k))}</span></div>`).join('')}</div>
   <details class="binx" ${L.length?'':'open'}><summary>📥 Tilføj kort til salg</summary>
   <ol class="fsteps"><li>Scan kortene i en scanner-app (fx Pullvue eller TCGplayer) og eksportér/del listen som CSV eller tekst.</li><li>Upload filen eller indsæt listen herunder. Én linje pr. kort virker også, fx <code>Charizard ex 199/165</code> eller <code>3x Pikachu SVI 063</code>.</li><li>Tryk <b>Importér</b> – så finder jeg kortene, henter priser og fordeler dem.</li></ol>
   <div class="iacts"><input type="file" id="sellFile" accept=".csv,.txt,text/csv,text/plain"><button data-sellimp>Importér</button><button data-sellman>+ Tilføj kort manuelt</button>${trade.length?`<button data-selltrade>+ Tilføj ${trade.length} "kan byttes" fra samlingen</button>`:''}</div>
@@ -880,7 +899,7 @@ function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;const act=L.filter(l=>l.s
   const tip={cm:'Cardmarket: Gå til <b>Sælg → vælg udvidelse</b> og læg kortene op sæt for sæt – CSV-filen er sorteret efter sæt og nummer. Tilbyd brev uden sporing til små ordrer og brev med sporing over ca. 25 €.',ct:'CardTrader: Brug <b>Inventory → Import</b> med CSV-filen (tjek kolonnerne ved upload). Sælg ikke samme eksemplar begge steder.',ebay:'eBay: CSV-filen har titel, pris og beskrivelse klar til at kopiere ind. Send altid med sporing.',bulk:'Bulk: Kort, der er for billige til at sende enkeltvis. Sælg dem samlet på DBA eller som bulk til &Cards.',dba:'DBA enkeltvis: Kort, du selv har valgt at sælge lokalt.'}[T];
   if(tip)h+=`<p class="mut">${tip}</p>`;
   if(['cm','ct','ebay','dba'].includes(T)&&rows.length)h+=`<div class="iacts"><button data-sellcsv="${T}">⬇︎ Hent CSV (${rows.reduce((t,l)=>t+l.qty,0)} kort)</button><button data-selllisted="${T}">Marker alle som listet</button></div>`;
-  if(T==='bulk'&&rows.length){const b=bulkText();h+=`<div class="fbid"><b>DBA-annonce</b> <span class="mut">foreslået pris ${b.pr} kr for ${b.n} kort</span><textarea rows="6" readonly>${esc(b.text)}</textarea><div class="iacts"><button class="sm" data-fcopy="${esc(b.text)}">Kopiér annonce</button><button class="sm" data-selllisted="bulk">Marker alle som listet</button></div></div>`}
+  if(T==='bulk'&&rows.length){h+=bulkPacks(rows);const b=bulkText();h+=`<div class="fbid"><b>DBA-annonce</b> <span class="mut">foreslået pris ${b.pr} kr for ${b.n} kort</span><textarea rows="6" readonly>${esc(b.text)}</textarea><div class="iacts"><button class="sm" data-fcopy="${esc(b.text)}">Kopiér annonce</button><button class="sm" data-selllisted="bulk">Marker alle som listet</button></div></div>`}
   h+=rows.length?rows.slice(0,300).map(sellRow).join('')+(rows.length>300?`<p class="mut">… og ${rows.length-300} mere</p>`:''):'<p class="mut">Ingen kort her.</p>';
   h+=`<details class="binx"><summary>📦 Pakning og fragt</summary><ul class="fsteps"><li><b>Billige kort (under ca. 100 kr):</b> penny sleeve + toploader, malertape over åbningen, mellem to stykker pap i en almindelig kuvert. Skriv aldrig "Pokémon" udenpå.</li><li><b>Dyre kort:</b> samme indpakning i boblekuvert og altid med sporing.</li><li><b>Mange kort i én ordre:</b> sleeves i en team bag eller lille kortboks.</li><li>Køberen betaler fragten på Cardmarket, CardTrader og eBay – sæt dine fragtsatser, så de dækker porto + ca. 3–5 kr. til emballage.</li></ul></details>`;
   return h}
