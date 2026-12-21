@@ -767,7 +767,7 @@ const CONDS=[['NM','Near Mint',1],['EX','Excellent',0.85],['GD','Good',0.7],['LP
 const condF=c=>(CONDS.find(x=>x[0]===c)||CONDS[0])[2];
 let SELL_TAB='cm',SELL_MSG='',SELL_BUSY=false;
 const sellS=()=>{const I=inv();I.sell=I.sell||{lots:[],rules:{}};const r=I.sell.rules;
-  const d={bulk:20,condMin:30,ebayMin:300,ebayX:1.5,ctPct:25,under:5,dbaMin:0};for(const k in d)if(r[k]==null)r[k]=d[k];return I.sell};
+  if(!r.rv){if(r.bulk===20)r.bulk=10;r.rv=2}const d={bulk:10,condMin:30,ebayMin:300,ebayX:1.5,ctPct:25,under:5,dbaMin:0};for(const k in d)if(r[k]==null)r[k]=d[k];return I.sell};
 const lotKey=l=>[l.id,l.v||'',l.cond||'NM',l.lang||'English'].join('|');
 /* priser */
 function lotEU(l){const p=DET[l.id]?.p;if(!p)return null;const e=l.v==='reverse'?(p.eurRev??null):p.eur;return e>0?e*EUR:null}
