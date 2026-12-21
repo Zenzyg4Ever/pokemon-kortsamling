@@ -637,9 +637,10 @@ async function invLoad(){if(!SYNC)return;const ids=invIds();const out={};
 /* række: [d,tp,trend,avg7,avg30,low,tpRev,trendRev,avg1] */
 const R=(id)=>{const h=INV_H[id];return h&&h.length?h[h.length-1]:null};
 function pNow(id,v){const r=R(id);if(!r)return null;const rev=v==='reverse';
-  const cm=rev?r[7]:r[2],tp=rev?r[6]:r[1];if(tp>0)return tp*USD;if(cm>0)return cm*EUR;
+  const cm=rev?r[7]:(r[3]||r[2]),tp=rev?r[6]:r[1];if(cm>0)return cm*EUR;if(tp>0)return tp*USD;
   const x=store.items[id];const k=krOf(x?.p);return k}
-function series(id){return(INV_H[id]||[]).map(r=>r[1]>0?r[1]*USD:r[2]>0?r[2]*EUR:null).filter(v=>v!=null)}
+function series(id){return(INV_H[id]||[]).map(r=>(r[3]||r[2])>0?(r[3]||r[2])*EUR:r[1]>0?r[1]*USD:null).filter(v=>v!=null)}
+function usNow(id,v){const r=R(id);if(!r)return null;const tp=v==='reverse'?r[6]:r[1];return tp>0?tp*USD:null}
 const pct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+Math.round(v*100)+' %';
 function metrics(id,v){const r=R(id);if(!r)return null;const cur=pNow(id,v);if(cur==null)return null;
   const a30=r[4]>0?r[4]*EUR:null,a7=r[3]>0?r[3]*EUR:null,a1=r[8]>0?r[8]*EUR:null,low=r[5]>0?r[5]*EUR:null;
@@ -679,7 +680,7 @@ function invRow(id,sig,extra=''){const c=invCard(id),m=sig.m;
   return`<div class="irow"><div class="iimg">${pic(c,'low',`data-zoom="${esc(id)}" loading="lazy"`)||''}</div>
   <div class="imid"><b>${esc(c.n||'')}</b> <span class="mut">${esc(c.set||'')} · #${esc(c.no||'')}${c.dex?` · #${c.dex}`:''}</span>
   <div>${chip(sig.lvl)} ${sig.why.map(w=>`<span class="iwhy">${esc(w)}</span>`).join('')}</div>${extra}</div>
-  <div class="iright">${m?`<b>${kr(m.cur)}</b><span class="mut">30 d: ${m.a30?kr(m.a30):'–'}</span>${spark(id)}`:'<span class="mut">ingen pris</span>'}</div></div>`}
+  <div class="iright">${m?`<b title="Cardmarket (EU), 7-dages snit">${kr(m.cur)}</b><span class="mut">EU 30 d: ${m.a30?kr(m.a30):'–'}</span>${(()=>{const u=usNow(id,sig.v);return u?`<span class="mut" title="TCGplayer market price (USA)">USA: ${kr(u)}${u>m.cur*1.8?' ⚠︎':''}</span>`:''})()}${spark(id)}`:'<span class="mut">ingen pris</span>'}</div></div>`}
 function portItems(){const I=inv(),out=[];
   for(const[id,x]of Object.entries(store.items))if(x.own)out.push({src:'own',uid:'o:'+id,id,n:x.n,set:x.set,no:x.no,setId:x.setId,dex:x.dex,img:x.img,qty:1,buy:x.buy,date:x.bdate||'',v:x.v||'',owner:x.owner||''});
   I.holdings.filter(h=>!h.sold).forEach(h=>out.push({src:'man',...h}));
