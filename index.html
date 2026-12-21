@@ -320,6 +320,7 @@ body:not(.kid) .kidb{display:none}.kidb.on{background:var(--ink);color:var(--bg)
 .one{grid-template-columns:1fr;max-width:560px}
 .one button{width:100%;text-align:left;margin-top:8px}
 @media(max-width:640px){.box{grid-template-columns:1fr}}
+.aib{margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--card,#f6f4ef);border:1px solid var(--line)}
 </style>
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 <input type="file" id="impFile" accept="application/json" hidden>
@@ -728,7 +729,8 @@ function invHTML(){const I=inv();
 
 /* ---- Fund & alarmer ---- */
 const FN_SCAN=SUPA_URL+'/functions/v1/kort-scan';
-let INV_F=null,FUND_F='all',FUND_BID={},FUND_MSG='',FUND_NTFY=null;
+let FUND_EV={},FUND_EVERR='';
+let INV_F=null,FUND_F='rec',FUND_BID={},FUND_MSG='',FUND_NTFY=null;
 const scanS=()=>{store.scan=store.scan||{};return store.scan};
 function budgetNow(){const ym=new Date().toISOString().slice(0,7),I=inv(),S=scanS();const dep=Number(S.monthly??1000);let sold=0,bought=0;
   (I.sold||[]).forEach(x=>{if(String(x.sold?.date||'').startsWith(ym))sold+=(x.sold.price||0)*(x.qty||1)});
@@ -736,8 +738,17 @@ function budgetNow(){const ym=new Date().toISOString().slice(0,7),I=inv(),S=scan
   Object.values(store.items).forEach(x=>{if(x.own&&x.buy&&String(x.bdate||'').startsWith(ym))bought+=x.buy});return{dep,sold,bought,avail:dep+sold-bought}}
 async function fundLoad(){try{INV_F=await rpc('kort_finds_get',{tok:TOKEN,lim:300})}catch(e){INV_F=[]}}
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' t':Math.round(m/1440)+' d'};
-function bidOf(f){const p=Number(f.price)||0;return Math.max(10,Math.floor(p*0.75/25)*25||Math.round(p*0.75))}
+function bidOf(f){const mb=f.data?.ai?.maxBid;const p0=Number(f.price)||0;if(mb>0)return p0&&p0<mb?Math.round(p0*0.85/25)*25||p0:mb;const p=Number(f.price)||0;return Math.max(10,Math.floor(p*0.75/25)*25||Math.round(p*0.75))}
 function bidText(f){const b=FUND_BID[f.id]??bidOf(f);return`Hej! Jeg er interesseret i din annonce "${f.title}". Vil du tage ${b} kr. for det? Jeg kan betale med MobilePay med det samme og hente, eller betale for forsendelse. Mvh Daniel`}
+const VCOL={'Køb':'#1f9d55','Byd':'#c8901a','Spring over':'#7a7f8c','Tjek selv':'#2b6cb0','Ikke relevant':'#b0b4bd','Fejl':'#d7263d'};
+function aiBlock(f){const a=f.data?.ai;if(!a)return'';if(a.error)return`<div class="iwhy" style="color:#d7263d">Vurdering fejlede: ${esc(a.error)}</div>`;
+  const cards=(a.cards||[]).filter(c=>c.pris!=null).sort((x,y)=>y.pris*y.antal-x.pris*x.antal);
+  return`<div class="aib"><div><span class="ichip" style="background:${VCOL[a.verdict]||'#7a7f8c'}">${esc(a.verdict)}</span>${a.relevant!==false?` <b>Værdi ca. ${kr(a.value||0)}</b> · <b>byd højst ${kr(a.maxBid||0)}</b> <span class="mut">· sikkerhed ${esc(a.conf||'?')}</span>`:''}</div>
+  ${a.sum?`<div class="mut" style="margin:3px 0">${esc(a.sum)}</div>`:''}
+  ${a.relevant!==false?`<div class="mut" style="font-size:12.5px">${a.antal?`ca. ${a.antal} kort`:'antal ukendt'}${a.sprog&&a.sprog!=='engelsk'?' · '+esc(a.sprog):''}${a.stand&&a.stand!=='ukendt'?' · stand '+esc(a.stand):''}${a.hits?` · gode kort ${kr(a.hits)}`:''}${a.bulkN?` · ${a.bulkN} bulk`:''}</div>`:''}
+  ${cards.length?`<div style="font-size:12.5px;margin-top:3px">${cards.slice(0,8).map(c=>`<span class="iwhy">${esc(c.navn)}${c.nummer?' #'+esc(c.nummer):''}${c.antal>1?' ×'+c.antal:''}: ${kr(c.pris)}</span>`).join('')}</div>`:''}
+  ${(a.flag||[]).filter(Boolean).length?`<div style="font-size:12.5px;color:#d7263d">⚠︎ ${a.flag.map(esc).join(' · ')}</div>`:''}
+  ${a.sealedNote?`<div class="mut" style="font-size:12.5px">${esc(a.sealedNote)}</div>`:''}</div>`}
 function fundHTML(){const S=scanS(),B=budgetNow();let h='';
   h+=`<div class="sum"><div><span class="mut">Månedligt indskud</span><b><input type="number" class="fbud" data-scanf="monthly" value="${S.monthly??1000}" min="0" step="100"> kr</b></div><div><span class="mut">Solgt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.sold)}</b></div><div><span class="mut">Købt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.bought)}</b></div><div><span class="mut">Tilbage at købe for</span><b style="color:${B.avail>0?'#1f9d55':'#d7263d'}">${kr(B.avail)}</b></div></div>`;
   h+=`<details class="binx" ${S.topic?'':'open'}><summary>⚙︎ Alarmer og søgninger</summary>
@@ -745,18 +756,22 @@ function fundHTML(){const S=scanS(),B=budgetNow();let h='';
   ${S.topic?`<div class="fbid"><b>Vigtigt:</b> Den gratis ntfy-server blokerer beskeder fra vores server, fordi den deler IP-adresse med mange andre. Det løses med en gratis ntfy-konto:<ol class="fsteps"><li>Opret en konto på <b>ntfy.sh</b> (Sign up) og log ind i ntfy-appen med den.</li><li>Under <b>Account → Access tokens</b>: opret et token.</li><li>I Supabase → projektet → <b>Edge Functions → Secrets</b>: tilføj <code>NTFY_TOKEN</code> med tokenet som værdi. Del det aldrig i chatten.</li><li>Tryk <b>Send test</b>.</li></ol>${FUND_NTFY?.token?'<p style="color:#1f9d55">✓ Token er sat op på serveren.</p>':''}</div>
   <ol class="fsteps"><li>Installér appen <b>ntfy</b> (App Store / Google Play).</li><li>Tryk <b>+</b> og skriv emnet <code>${esc(S.topic)}</code> (server: ntfy.sh).</li><li>Tryk <b>Send test</b> herunder – så skal der komme en notifikation.</li></ol>
   <div class="iacts"><button data-ftest>Send test</button><label class="bfp"><input type="checkbox" data-scanf="push"${S.push!==false?' checked':''}> Send push</label><label class="bfp"><input type="checkbox" data-scanf="dba"${S.dba!==false?' checked':''}> Scan DBA</label><label class="bfp"><input type="checkbox" data-scanf="shops"${S.shops!==false?' checked':''}> Scan butikker</label></div>`:''}
+  <p style="margin-top:10px"><b>AI-vurdering af DBA-annoncer</b></p><div class="iacts" style="align-items:center"><label class="bfp"><input type="checkbox" data-scanf="ai"${S.ai!==false?' checked':''}> Vurdér nye annoncer automatisk</label><label>Højst <input type="number" class="fbud" data-scanf="aiDay" value="${S.aiDay??40}" min="0" step="5" style="width:64px"> vurderinger pr. dag</label></div>
+  <p class="mut">Systemet læser annoncens tekst og billeder, finder de gode kort, slår deres priser op og foreslår et maksimalt bud (ca. 50 % af de gode korts værdi + bulk). Push sendes kun ved <b>Køb</b> eller <b>Byd</b>. Kræver <code>ANTHROPIC_API_KEY</code> i Supabase → Edge Functions → Secrets.</p>
   <p style="margin-top:10px"><b>DBA-søgeord</b> <span class="mut">(én pr. linje – scannes hver halve time)</span></p><textarea data-scanf="kw" rows="5" style="width:100%;max-width:520px">${esc((S.kw&&S.kw.length?S.kw:['pokemon samling','pokemon booster box','pokemon display','pokemon elite trainer box','pokemon kort bunke','pokemon psa']).join('\n'))}</textarea>
   <p class="mut">Regler: Enkeltkort i butikker giver alarm ved mindst 30 % under EU-prisen og mindst 25 kr. sparet (kun kort på dine 1./2. prio-lister og overvågning). DBA-annoncer giver alarm, når prisen er under dit budget. Butikker scannes hver 2. time, DBA hver halve time. Max 8 push pr. scanning.</p></details>`;
   h+=`<div class="iacts" style="margin:10px 0"><button data-fscan>${FUND_MSG||'↻ Scan nu'}</button></div>`;
   if(!INV_F)return h+'<p class="mut">Henter fund …</p>';
-  const fl=INV_F.filter(f=>FUND_F==='all'?f.status!=='afvist':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':FUND_F==='dba'?f.source==='DBA'&&f.status!=='afvist':FUND_F==='buy'?f.status==='købt':f.status==='afvist');
-  const cnt=k=>INV_F.filter(f=>k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':k==='dba'?f.source==='DBA'&&f.status!=='afvist':k==='buy'?f.status==='købt':k==='no'?f.status==='afvist':f.status!=='afvist').length;
-  h+=`<div class="tabs">${[['all','Alle'],['deal','Kort under pris'],['dba','DBA'],['buy','Købt'],['no','Afviste']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  const isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist';
+  const fl=INV_F.filter(f=>FUND_F==='rec'?isRec(f):FUND_F==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':FUND_F==='dba'?f.source==='DBA'&&f.status!=='afvist':FUND_F==='buy'?f.status==='købt':f.status==='afvist');
+  const cnt=k=>INV_F.filter(f=>k==='rec'?isRec(f):k==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist':k==='dba'?f.source==='DBA'&&f.status!=='afvist':k==='buy'?f.status==='købt':k==='no'?f.status==='afvist':f.status!=='afvist').length;
+  h+=`<div class="tabs">${[['rec','⭐ Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','DBA'],['buy','Købt'],['no','Afviste']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  const vr={'Køb':0,'Byd':1};fl.sort((a,b)=>(vr[a.data?.ai?.verdict]??2)-(vr[b.data?.ai?.verdict]??2));
   h+=fl.slice(0,150).map(f=>{const deal=f.kind==='enkeltkort';const c=f.card_id?invCard(f.card_id):null;
     return`<div class="irow"><div class="iimg">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="">`:''}</div>
     <div class="imid"><b>${esc(f.title||'')}</b> <span class="mut">${esc(f.source)}${f.data?.place?' · '+esc(f.data.place):''} · ${ago(f.created)}${f.keyword?' · "'+esc(f.keyword)+'"':''}</span>
-    <div>${deal?`<span class="ichip" style="background:#1f9d55">${Math.round(f.discount*100)} % under EU-pris</span><span class="iwhy">EU-pris ca. ${kr(f.market)}</span>`:''}${f.notified?'<span class="iwhy">🔔 push sendt</span>':''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}</div>
-    <div class="iacts"><a class="btnl" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.source==='DBA'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button>`:''}${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Afvis</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}</div>
+    <div>${deal?`<span class="ichip" style="background:#1f9d55">${Math.round(f.discount*100)} % under EU-pris</span><span class="iwhy">EU-pris ca. ${kr(f.market)}</span>`:''}${f.notified?'<span class="iwhy">🔔 push sendt</span>':''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}</div>${aiBlock(f)}
+    <div class="iacts"><a class="btnl" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.source==='DBA'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button><button class="sm" data-feval="${esc(f.id)}">${FUND_EV[f.id]?'Vurderer …':f.data?.ai?'↻ Vurdér igen':'🔎 Vurdér'}</button>`:''}${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Afvis</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}</div>
     ${FUND_BID[f.id]!=null?`<div class="fbid"><label>Bud <input type="number" data-fbidv="${esc(f.id)}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="sm" data-fcopy="${esc(bidText(f))}">Kopiér besked</button><span class="mut">Indsæt beskeden i DBA-chatten og send den selv.</span></div>`:''}</div>
     <div class="iright"><b>${f.price!=null?kr(Number(f.price)):'–'}</b></div></div>`}).join('')||'<p class="mut">Ingen fund her endnu.</p>';
   return h}
@@ -981,12 +996,16 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(b=g('[data-fno]')){e.stopPropagation();setSt(b.dataset.fno,'afvist');return}
   if(b=g('[data-fyes]')){e.stopPropagation();setSt(b.dataset.fyes,'ny');return}
   if(b=g('[data-fbought]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbought);setSt(b.dataset.fbought,'købt');if(f?.card_id){invModal('hold',f.card_id);setTimeout(()=>{const i=$('#if_buy');if(i)i.value=Math.round(f.price)},50)}return}
+  if(b=g('[data-feval]')){e.stopPropagation();const id=b.dataset.feval;if(FUND_EV[id])return;FUND_EV[id]=1;invRender();
+    try{const j=await fetch(SUPA_URL+'/functions/v1/kort-eval',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,ids:[id]})}).then(r=>r.json());
+      if(j.error==='nokey')alert('AI-vurdering er ikke slået til endnu: læg ANTHROPIC_API_KEY ind i Supabase → Edge Functions → Secrets.');else if(j.error)alert('Fejl: '+j.error);await fundLoad()}catch(_){}
+    delete FUND_EV[id];invRender();return}
   if(b=g('[data-fbid]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbid);if(f){if(FUND_BID[f.id]!=null)delete FUND_BID[f.id];else FUND_BID[f.id]=bidOf(f)}invRender();return}
 },true);
 document.addEventListener('change',e=>{if(KID)return;const t=e.target;
   if(t.dataset?.fbidv){e.stopPropagation();FUND_BID[t.dataset.fbidv]=+t.value||0;invRender();return}
   const k=t.dataset?.scanf;if(!k)return;e.stopPropagation();const S=scanS();
-  if(k==='kw')S.kw=t.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);else if(k==='monthly')S.monthly=Math.max(0,+t.value||0);else S[k]=t.checked;save();invRender()},true);
+  if(k==='kw')S.kw=t.value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);else if(k==='monthly')S.monthly=Math.max(0,+t.value||0);else if(k==='aiDay')S.aiDay=Math.max(0,+t.value||0);else S[k]=t.checked;save();invRender()},true);
 
 function showInvest(){$('#main').innerHTML=invHTML();scrollTo(0,0)}
 function invRender(){if(!$('.invp'))return;const y=scrollY;$('#main').innerHTML=invHTML();scrollTo(0,y)}
