@@ -911,8 +911,8 @@ async function sellImport(text,fv,fc){const r=parseImport(text);r.ok.forEach(o=>
   return{n,bad:r.bad.length}}
 document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e.target,g=s=>t.closest(s);let b;const S=()=>sellS();
   if(b=g('[data-selltab]')){e.stopPropagation();SELL_TAB=b.dataset.selltab;invRender();return}
-  if(g('[data-sellimp]')){e.stopPropagation();const f=$('#sellFile')?.files?.[0];let txt=$('#sellTxt')?.value||'';if(f)txt=await f.text()+'\n'+txt;if(!txt.trim())return;
-    SELL_MSG='Importerer …';invRender();const fv=$('#sellV')?.value||'',fc=$('#sellC')?.value||'';const r=await sellImport(txt,fv,fc);SELL_MSG=`${r.n} kort importeret${r.bad?` · ${r.bad} skal tjekkes`:''}`;invRender();setTimeout(()=>{SELL_MSG='';invRender()},6000);return}
+  if(g('[data-sellimp]')){e.stopPropagation();const fv=$('#sellV')?.value||'',fc=$('#sellC')?.value||'';const f=$('#sellFile')?.files?.[0];let txt=$('#sellTxt')?.value||'';if(f)txt=await f.text()+'\n'+txt;if(!txt.trim())return;
+    SELL_MSG='Importerer …';invRender();const r=await sellImport(txt,fv,fc);SELL_MSG=`${r.n} kort importeret${r.bad?` · ${r.bad} skal tjekkes`:''}`;invRender();setTimeout(()=>{SELL_MSG='';invRender()},6000);return}
   if(g('[data-selltrade]')){e.stopPropagation();const arr=Object.entries(store.items).filter(([id,x])=>x.own&&x.trade&&!S().lots.some(l=>l.src==='own'&&l.id===id&&l.st!=='solgt')).map(([id,x])=>({...x,id,qty:1,cond:'NM'}));addLots(arr,'own');invRender();await sellPrices();distribute();invRender();return}
   if(g('[data-sellman]')){e.stopPropagation();SELL_FIX=null;invModal('sell');return}
   if(b=g('[data-sellfix]')){e.stopPropagation();const bd=S().bad[+b.dataset.sellfix];SELL_FIX=+b.dataset.sellfix;invModal('sell');INV_M.q=[bd.name,bd.no].filter(Boolean).join(' ')||bd.raw;drawInvModal();return}
