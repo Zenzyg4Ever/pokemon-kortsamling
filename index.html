@@ -802,6 +802,9 @@ function setMatch(s){if(!s)return null;const q=norm(s).replace(/[^a-z0-9]/g,'');
   const hit=Object.entries(SETS).filter(([id,x])=>{const n=norm(x.name||'').replace(/[^a-z0-9]/g,'');return n===q}).map(x=>x[0]);
   if(hit.length)return hit;const part=Object.entries(SETS).filter(([id,x])=>{const n=norm(x.name||'').replace(/[^a-z0-9]/g,'');return n&&q.includes(n)&&n.length>=4}).sort((a,b)=>b[1].name.length-a[1].name.length).map(x=>x[0]);
   return part.length?[part[0]]:null}
+function setInLine(line){const L=' '+norm(line).replace(/[^a-z0-9&]+/g,' ').trim()+' ';let best=null,bl=0;
+  for(const[id,x]of Object.entries(SETS)){for(const nm of [x.name,x.abbr]){if(!nm)continue;const n=norm(nm).replace(/[^a-z0-9&]+/g,' ').trim();if(n.length<2)continue;
+    if(L.includes(' '+n+' ')&&n.length>bl){best=id;bl=n.length}}}return best?[best]:null}
 function vOf(s){s=norm(s||'');if(!s)return'';if(/master/.test(s))return'masterball';if(/poke ?ball|pokeball/.test(s))return'pokeball';if(/1st|first/.test(s))return'1st';if(/reverse|rev/.test(s))return'reverse';if(/^(foil|holo|yes|true|1)$/.test(s)||/holo/.test(s))return'holo';return''}
 function condOf(s){s=norm(s||'').replace(/[^a-z]/g,'');if(!s)return'NM';const m={nearmint:'NM',nm:'NM',mint:'NM',m:'NM',mt:'NM',excellent:'EX',ex:'EX',lightlyplayed:'LP',lp:'LP',good:'GD',gd:'GD',played:'PL',pl:'PL',moderatelyplayed:'PL',mp:'PL',heavilyplayed:'PO',hp:'PO',poor:'PO',damaged:'PO',po:'PO'};return m[s]||'NM'}
 function findCard(name,no,setIds,total,line){const nn=norm(name||'').replace(/[^a-z0-9]/g,''),num=nz(String(no||'').trim());
@@ -820,7 +823,7 @@ function parseImport(text){const rows=csvRows(text);if(!rows.length)return{ok:[]
       setIds=setMatch(r[idx.code])||setMatch(r[idx.set]);qty=Math.max(1,parseInt(r[idx.qty])||1);cond=condOf(r[idx.cond]);lang=r[idx.lang]||'English';v=vOf(r[idx.v])}
     else{const line=raw.trim();const q=line.match(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i);if(q){qty=+(q[1]||q[2]);}
       const l2=line.replace(/^(\d+)\s*[x×]\s+|\s+[x×]\s*(\d+)$/i,'');const m=l2.match(/\b([A-Za-z]{0,5}\d{1,3}[a-z]?)\s*\/\s*([A-Za-z]{0,3}\d{1,3})\b/)||l2.match(/#\s*([A-Za-z]{0,5}\d{1,3}[a-z]?)\b/)||l2.match(/\b([A-Z]{2,5}\d{1,3})\b/)||l2.match(/\b(\d{1,3})\s*$/);
-      no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setMatch(l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO)\b/)||l2.match(/near mint|excellent|(lightly |moderately |heavily )?played/i)||[''])[0]);
+      no=m?m[1]:'';total=m&&m[2]&&/^\d+$/.test(m[2])?+m[2]:null;setIds=setInLine(m?l2.slice(0,m.index)+' '+l2.slice(m.index+m[0].length):l2);v=vOf((l2.match(/reverse( holo)?|master ?ball|pok[eé] ?ball|1st edition|holo/i)||[''])[0]);cond=condOf((l2.match(/\b(NM|EX|LP|MP|HP|GD|PL|PO)\b/)||l2.match(/near mint|excellent|(lightly |moderately |heavily )?played/i)||[''])[0]);
       name=m?l2.slice(0,m.index).replace(/[-–|,(]+\s*$/,'').trim():l2;if(setIds){const sn=SETS[setIds[0]].name;name=name.replace(new RegExp(sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),'').replace(/[-–|,(]+\s*$/,'').trim()}}
     if(!raw.trim())return;const c=findCard(name,no,setIds,total,hasHead?null:raw);
     if(c.length===1){const o=cardObj(CARDS.indexOf(c[0]));ok.push({...snap(o),qty,cond,lang,v:isSpecial(o.id)?'':v})}
