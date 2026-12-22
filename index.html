@@ -742,6 +742,11 @@ function bidOf(f){const mb=f.data?.ai?.maxBid;const p0=Number(f.price)||0;if(mb>
 function bidText(f){const b=FUND_BID[f.id]??bidOf(f);return`Hej! Jeg er interesseret i din annonce "${f.title}". Vil du tage ${b} kr. for det? Jeg kan betale med MobilePay med det samme og hente, eller betale for forsendelse. Mvh Daniel`}
 const VCOL={'Køb':'#1f9d55','Byd':'#c8901a','Spring over':'#7a7f8c','Tjek selv':'#2b6cb0','Ikke relevant':'#b0b4bd','Fejl':'#d7263d'};
 function aiBlock(f){const a=f.data?.ai;if(!a)return'';if(a.error)return`<div class="iwhy" style="color:#d7263d">Vurdering fejlede: ${esc(a.error)}</div>`;
+  if(a.muse){const L=(arr,t)=>(arr||[]).filter(Boolean).length?`<div style="font-size:12.5px;margin-top:3px"><b>${t}:</b> ${arr.map(esc).join(' · ')}</div>`:'';
+    return`<div class="aib"><div><span class="ichip" style="background:${VCOL[a.verdict]||'#7a7f8c'}">${esc(a.anb||a.verdict)}</span>${a.relevant!==false?` <b>Værdi ${kr(a.lo||0)}–${kr(a.hi||0)}</b> · <b>${a.rabat!=null?(a.rabat>=0?a.rabat+' % rabat':Math.abs(a.rabat)+' % over markedet'):''}</b> · <b>maks ${kr(a.maxBid||0)}</b> <span class="mut">· Muses begrundelse holder: ${esc(a.museOk||'?')}</span>`:''}</div>
+    ${a.sum?`<div class="mut" style="margin:3px 0">${esc(a.sum)}</div>`:''}${a.vurd?`<div style="font-size:13px;margin:3px 0">${esc(a.vurd)}</div>`:''}
+    ${(a.flag||[]).filter(Boolean).length?`<div style="font-size:12.5px;color:#d7263d">⚠︎ ${a.flag.map(esc).join(' · ')}</div>`:''}
+    ${L(a.usikkert,'Usikkert')}${a.likv?`<div style="font-size:12.5px;margin-top:3px"><b>Videresalg:</b> ${esc(a.likv)}</div>`:''}${L(a.sp,'Spørg sælger')}${L(a.kilder,'Sammenlignet med')}</div>`}
   const cards=(a.cards||[]).filter(c=>c.pris!=null).sort((x,y)=>y.pris*y.antal-x.pris*x.antal);
   return`<div class="aib"><div><span class="ichip" style="background:${VCOL[a.verdict]||'#7a7f8c'}">${esc(a.verdict)}</span>${a.relevant!==false?` <b>Værdi ca. ${kr(a.value||0)}</b> · <b>byd højst ${kr(a.maxBid||0)}</b> <span class="mut">· sikkerhed ${esc(a.conf||'?')}</span>`:''}</div>
   ${a.sum?`<div class="mut" style="margin:3px 0">${esc(a.sum)}</div>`:''}
