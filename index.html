@@ -921,13 +921,15 @@ const LOT_T={ /* € pr. kort – startværdier fra solgte lots (eBay/Catawiki, 
   holo:{l:'Holo/reverse-lot',b:0.20,pf:'eBay',why:'Holo- og reverse-lots sælger for ca. 10 gange så meget pr. kort som almindelig bulk'},
   poke:{l:'Én Pokémon-lot',b:0.12,pf:'eBay',why:'Fans af én bestemt Pokémon køber "alle mine Pikachu-kort"-lots'},
   starter:{l:'Starter-lot',b:0.10,pf:'eBay',why:'Starter-Pokémon er populære gaver til børn'},
+  type:{l:'Type-lot',b:0.08,pf:'Vinted',est:true,why:'Lots med én type (fx alle Vand- eller Ild-kort) bruges af børn og spillere til at bygge decks'},
+  trainer:{l:'Trainer-lot',b:0.06,pf:'Vinted',est:true,why:'Spillere køber trainer-lots (items, supportere, stadiums) til deres decks'},
   setn:{l:'Kort fra ét sæt',b:0.06,pf:'eBay',why:'Sæt-lots hjælper samlere med at fuldføre sæt – bedre end blandet bulk'},
   bulk:{l:'Blandet bulk',b:0.045,pf:'eBay',why:'Blandet bulk sælger for ca. 5 cent pr. kort på eBay'}
 };
 const EEVEE=new Set([133,134,135,136,196,197,470,471,700]);
 let TSETS=null;async function loadSets(){if(TSETS)return;TSETS={};try{(await (await fetch('https://api.tcgdex.net/v2/en/sets')).json()).forEach(x=>TSETS[x.id]=x.cardCount?.official||x.cardCount?.total||0)}catch(_){}}
 function lotRate(t){const S=sellS(),own=(S.lotSales||[]).filter(x=>x.t===t&&x.n>0).map(x=>x.eur/x.n).sort((a,b)=>a-b);
-  if(own.length>=2)return{r:own[Math.floor(own.length/2)],src:`egne salg (${own.length})`};return{r:LOT_T[t].b,src:'markedsdata'}}
+  if(own.length>=2)return{r:own[Math.floor(own.length/2)],src:`egne salg (${own.length})`};return{r:LOT_T[t].b,src:LOT_T[t].est?'skøn – ingen salgsdata endnu':'markedsdata'}}
 const baseN=n=>String(n||'').replace(/\s+(ex|EX|V|VMAX|VSTAR|GX|BREAK|δ|Star)$/,'').replace(/^(Mega|Dark|Light|Shining|Radiant|Alolan|Galarian|Hisuian|Paldean)\s+/,'').trim();
 function lotSuggest(){const S=sellS(),free=S.lots.filter(l=>l.ch==='bulk'&&l.st==='klar'&&!l.lotId);const used=new Set(),out=[];
   const take=(t,rows,title,extra,minE=5)=>{rows=rows.filter(l=>!used.has(l.uid));const n=rows.reduce((a,l)=>a+l.qty,0);if(!n)return false;
@@ -948,6 +950,11 @@ function lotSuggest(){const S=sellS(),free=S.lots.filter(l=>l.ch==='bulk'&&l.st=
   if(c)take('holo',acc,(n,h)=>`Pokémon ${n} holo & reverse holo cards lot English${h?` + ${h} ex/V`:''} – no energy`);
   // 5) startere
   const st=free.filter(l=>!used.has(l.uid)&&STARTERS.has(dx(l)));if(st.reduce((t,l)=>t+l.qty,0)>=10)take('starter',st,n=>`Pokémon starter card lot – ${n} cards (Charmander, Squirtle, Bulbasaur & more) English`);
+  // 5b) trainers
+  const tr=free.filter(l=>!used.has(l.uid)&&DET[l.id]?.cat==='Trainer');if(tr.reduce((t,l)=>t+l.qty,0)>=20)take('trainer',tr,n=>`Pokémon Trainer card lot – ${n} trainers (items, supporters, stadiums) English`,{},3);
+  // 5c) én type (mindst 20 kort)
+  const byT={};free.filter(l=>!used.has(l.uid)&&DET[l.id]?.cat!=='Trainer'&&DET[l.id]?.cat!=='Energy').forEach(l=>{const ty=DET[l.id]?.types?.[0];if(ty)(byT[ty]=byT[ty]||[]).push(l)});
+  Object.entries(byT).map(([ty,a])=>[ty,a,a.reduce((t,l)=>t+l.qty,0)]).filter(x=>x[2]>=20).sort((x,y)=>y[2]-x[2]).forEach(([ty,a])=>take('type',a,(n,h)=>`Pokémon ${ty} type card lot – ${n} ${ty} cards${h?` incl. ${h} ex/V`:''} English`,{ty},3));
   // 6) normale kort fra ét sæt (mindst 40)
   const bs={};free.filter(l=>!used.has(l.uid)).forEach(l=>(bs[l.setId||l.set]=bs[l.setId||l.set]||[]).push(l));
   Object.values(bs).filter(a=>a.reduce((t,l)=>t+l.qty,0)>=40).forEach(a=>take('setn',a,n=>`Pokémon ${a[0].set} card lot – ${n} cards English, sorted by number`,{set:a[0].set},3));
@@ -955,24 +962,28 @@ function lotSuggest(){const S=sellS(),free=S.lots.filter(l=>l.ch==='bulk'&&l.st=
   let rest=free.filter(l=>!used.has(l.uid));acc=[];c=0;for(const l of rest){acc.push(l);c+=l.qty;if(c>=100){take('bulk',acc,(n,h)=>`${n} Pokémon cards bulk lot English${h?` incl. ${h} ex/V`:''} – no energy`,{},0);acc=[];c=0}}
   if(c){const last=[...out].reverse().find(p=>p.t==='bulk');if(last&&c<50){acc.forEach(l=>{used.add(l.uid);last.uids.push(l.uid)});last.n+=c;last.eur=Math.round(last.n*lotRate('bulk').r*2)/2;last.title=`${last.n} Pokémon cards bulk lot English – no energy`}else take('bulk',acc,(n,h)=>`${n} Pokémon cards bulk lot English${h?` incl. ${h} ex/V`:''} – no energy`,{},0)}
   return out.sort((a,b)=>b.eur/b.n-a.eur/a.n)}
+function lotPF(p){if(p.n>=500||p.eur>=60)return{k:'catawiki',l:'Catawiki (eller eBay.de)'};if(['eevee','poke','starter','type','trainer'].includes(p.t)&&p.eur<30)return{k:'vinted',l:'Vinted'};return{k:'ebay',l:'eBay.de'}}
+const TYDA={Grass:'Græs',Fire:'Ild',Water:'Vand',Lightning:'Lyn',Psychic:'Psykisk',Fighting:'Kamp',Darkness:'Mørke',Metal:'Metal',Fairy:'Fe',Dragon:'Drage',Colorless:'Farveløs'};
+function lotTitleDa(p){const T={eevee:`Pokémon kort – Eevee og Eeveelutions, ${p.n} kort`,poke:`Pokémon kort – ${p.n} forskellige ${p.nm||''}-kort`,starter:`Pokémon kort – ${p.n} starter-Pokémon (Charmander, Squirtle m.fl.)`,type:`Pokémon kort – ${p.n} ${TYDA[p.ty]||p.ty}-type kort`,trainer:`Pokémon kort – ${p.n} trainerkort til deck`,holo:`Pokémon kort – ${p.n} holo og reverse holo`,setrh:`Pokémon kort – ${p.n} reverse holo fra ${p.set||''}`,setn:`Pokémon kort – ${p.n} kort fra ${p.set||''}`,bulk:`Pokémon kort – ${p.n} stk. bulk`};return (T[p.t]||p.title)+(p.hits?` inkl. ${p.hits} ex/V`:'')+' (engelske)'}
+function lotDescDa(p,rows){return`${lotTitleDa(p)}\n\n${p.n} ægte engelske Pokémon-kort.${p.hits?` Inkl. ${p.hits} ex/V-kort.`:''} Stand: mest pæne/lidt brugte – se billeder. Ingen energikort.\n\nKortliste:\n${rows.map(l=>`${l.qty>1?l.qty+'× ':''}${l.n} – ${l.set} ${l.no}${l.v==='reverse'?' (reverse holo)':l.v==='holo'?' (holo)':''}`).join('\n')}\n\nSendes godt pakket.`}
 function lotDesc(p,rows){const sets=[...new Set(rows.map(l=>l.set))];const f=rows.filter(l=>l.v==='reverse'||l.v==='holo').reduce((t,l)=>t+l.qty,0);
   return`${p.title}\n\n${p.n} English Pokémon TCG cards${f?`, ${f} of them holo / reverse holo`:''}.${p.hits?` Includes ${p.hits} ex/V/special cards.`:''}\nSets: ${sets.slice(0,10).join(', ')}${sets.length>10?' and more':''}.\nCondition: mostly near mint to lightly played – see photos. No basic energy, no code cards.\n\nFull card list:\n${rows.map(l=>`${l.qty>1?l.qty+'× ':''}${l.n} – ${l.set} ${l.no}${l.v==='reverse'?' (reverse holo)':l.v==='holo'?' (holo)':''}`).join('\n')}\n\nShips from Denmark, well packed and tracked.`}
 let LOT_PROPS=[];
-function lotBuilder(){const S=sellS(),made=Object.values(S.lotsMade||{}).filter(x=>x.st!=='solgt');LOT_PROPS=lotSuggest();if(!TSETS){loadSets().then(()=>invRender())}
+let LOT_DET=false;function lotBuilder(){const S=sellS(),made=Object.values(S.lotsMade||{}).filter(x=>x.st!=='solgt');if(!LOT_DET&&!SELL_BUSY&&S.lots.some(l=>l.ch==='bulk'&&l.st==='klar'&&!DET[l.id])){LOT_DET=true;sellPrices().then(()=>invRender())}LOT_PROPS=lotSuggest();if(!TSETS){loadSets().then(()=>invRender())}
   const byU=Object.fromEntries(S.lots.map(l=>[l.uid,l]));
   const pick=rows=>`<details><summary class="mut" style="cursor:pointer">Plukliste (${rows.length} linjer)</summary><div style="font-size:12.5px;columns:2;margin-top:4px">${rows.slice().sort((a,b)=>(a.set||'').localeCompare(b.set||'')||String(a.no).localeCompare(String(b.no),'da',{numeric:true})).map(l=>`<div>${l.qty>1?l.qty+'× ':''}${esc(l.n)} <span class="mut">${esc(l.set||'')} #${esc(l.no||'')}${l.v==='reverse'?' · RH':l.v==='holo'?' · holo':''}</span></div>`).join('')}</div></details>`;
   let h=`<div class="fbid" style="margin-bottom:10px"><b>📦 Foreslåede lots</b> <span class="mut">bygget ud fra hvad der faktisk sælger – bedste pris pr. kort øverst</span>`;
   if(!LOT_PROPS.length)h+=`<p class="mut">Ingen nye lots at foreslå – alle bulkkort er allerede lagt i lots.</p>`;
   h+=LOT_PROPS.map((p,i)=>{const rows=p.uids.map(u=>byU[u]).filter(Boolean),T=LOT_T[p.t];return`<div class="irow" style="display:block;padding:8px 0;border-top:1px solid #0001">
     <div><span class="ichip" style="background:#3b6fd8">${esc(T.l)}</span> <b>${esc(p.title)}</b></div>
-    <div class="mut" style="font-size:12.5px;margin:2px 0">${p.n} kort${p.hits?` · ${p.hits} ex/V`:''} · foreslået pris <b>€ ${p.eur}</b> (${kr(p.eur*EUR)}) ≈ ${kr(p.eur*EUR/p.n)}/kort · ${T.pf}${p.n>=500?' eller Catawiki':''} · pris ud fra ${esc(p.src)}</div>
+    <div class="mut" style="font-size:12.5px;margin:2px 0">${p.n} kort${p.hits?` · ${p.hits} ex/V`:''} · foreslået pris <b>€ ${p.eur}</b> (${kr(p.eur*EUR)}) ≈ ${kr(p.eur*EUR/p.n)}/kort · sælg på <b>${lotPF(p).l}</b> · pris ud fra ${esc(p.src)}</div>
     <div class="mut" style="font-size:12px">${esc(T.why)}</div>${pick(rows)}
     <div class="iacts"><button class="sm" data-lotmake="${i}">Opret lot</button></div></div>`}).join('');
-  h+=`</div>`;
+  h+=`<p class="mut" style="font-size:12px;margin-top:6px">Hvor: <b>Vinted</b> til tema-, type- og trainerlots til danske købere (ingen sælgergebyr). <b>eBay.de</b> til holo-, reverse- og sætlots til samlere i hele EU (privat sælger: 0 % salgsgebyr). <b>Catawiki</b> til store partier (500+ kort eller over €60) – 12,5 % gebyr, men mange bydere.</p></div>`;
   if(made.length){h+=`<div class="fbid" style="margin-bottom:10px"><b>Dine lots</b>`+made.map(m=>{const rows=m.uids.map(u=>byU[u]).filter(Boolean),txt=lotDesc(m,rows);return`<div style="padding:8px 0;border-top:1px solid #0001">
     <div><span class="ichip" style="background:${m.st==='listet'?'#7a3cc4':'#1f9d55'}">${m.st==='listet'?'Sat til salg':'Klar til at lægge op'}</span> <b>${esc(m.title)}</b></div>
-    <div class="mut" style="font-size:12.5px">${m.n} kort · pris € ${m.eur} (${kr(m.eur*EUR)})</div>${pick(rows)}
-    <div class="iacts"><button class="sm" data-fcopy="${esc(m.title.slice(0,80))}">Kopiér titel</button><button class="sm" data-fcopy="${esc(txt)}">Kopiér beskrivelse</button>${m.st!=='listet'?`<button class="sm" data-lotlist="${m.id}">Markér sat til salg</button>`:''}<button class="sm" data-lotsold="${m.id}">Solgt …</button><button class="sm" data-lotdel="${m.id}">Opløs</button></div></div>`}).join('')+`</div>`}
+    <div class="mut" style="font-size:12.5px">${m.n} kort · pris € ${m.eur} (${kr(m.eur*EUR)}) · sælg på <b>${lotPF(m).l}</b></div>${pick(rows)}
+    <div class="iacts">${lotPF(m).k==='vinted'?`<button class="sm" data-fcopy="${esc(lotTitleDa(m))}">Kopiér titel (dansk)</button><button class="sm" data-fcopy="${esc(lotDescDa(m,rows))}">Kopiér beskrivelse (dansk)</button>`:`<button class="sm" data-fcopy="${esc(m.title.slice(0,80))}">Kopiér titel</button><button class="sm" data-fcopy="${esc(txt)}">Kopiér beskrivelse</button>`}${m.st!=='listet'?`<button class="sm" data-lotlist="${m.id}">Markér sat til salg</button>`:''}<button class="sm" data-lotsold="${m.id}">Solgt …</button><button class="sm" data-lotdel="${m.id}">Opløs</button></div></div>`}).join('')+`</div>`}
   const sales=S.lotSales||[];if(sales.length)h+=`<p class="mut" style="font-size:12px">Egne lot-salg: ${sales.length} · systemet bruger dine egne priser for en lot-type, når der er mindst 2 salg af typen.</p>`;
   return h}
 function bulkPacks(rows){const all=rows.flatMap(l=>Array(l.qty).fill(l));if(all.length<20)return'';const used=new Set(),packs=[];
@@ -1037,7 +1048,7 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(b=g('[data-sellskip]')){e.stopPropagation();S().bad.splice(+b.dataset.sellskip,1);save();invRender();return}
   if(g('[data-sellnp]')){e.stopPropagation();S().lots.forEach(l=>{if(l.ch==='np'&&l.st==='klar'){l.ch='bulk';l.chm=true}});save();SELL_TAB='bulk';invRender();return}
   if(b=g('[data-lotmake]')){e.stopPropagation();const p=LOT_PROPS[+b.dataset.lotmake];if(!p)return;const S0=S();S0.lotsMade=S0.lotsMade||{};const id='L'+Date.now().toString(36);
-    S0.lotsMade[id]={id,t:p.t,title:p.title,n:p.n,eur:p.eur,hits:p.hits,uids:p.uids,st:'klar',made:Date.now()};S0.lots.forEach(l=>{if(p.uids.includes(l.uid))l.lotId=id});save();invRender();return}
+    S0.lotsMade[id]={id,t:p.t,title:p.title,n:p.n,eur:p.eur,hits:p.hits,uids:p.uids,nm:p.nm,ty:p.ty,set:p.set,st:'klar',made:Date.now()};S0.lots.forEach(l=>{if(p.uids.includes(l.uid))l.lotId=id});save();invRender();return}
   if(b=g('[data-lotlist]')){e.stopPropagation();const m=S().lotsMade?.[b.dataset.lotlist];if(m){m.st='listet';S().lots.forEach(l=>{if(l.lotId===m.id)l.st='listet'});save();invRender()}return}
   if(b=g('[data-lotdel]')){e.stopPropagation();const S0=S(),m=S0.lotsMade?.[b.dataset.lotdel];if(m){S0.lots.forEach(l=>{if(l.lotId===m.id){delete l.lotId;if(l.st==='listet')l.st='klar'}});delete S0.lotsMade[m.id];save();invRender()}return}
   if(b=g('[data-lotsold]')){e.stopPropagation();const S0=S(),m=S0.lotsMade?.[b.dataset.lotsold];if(!m)return;const v=prompt('Hvad blev lottet solgt for i alt (€, uden fragt)?',String(m.eur));if(v==null)return;const eur=Number(String(v).replace(',','.'))||0;
