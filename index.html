@@ -969,7 +969,7 @@ function lotSuggest(){const S=sellS(),all=S.lots.filter(l=>l.ch==='bulk'&&l.st==
   const bySet={};free.filter(l=>l.v==='reverse').forEach(l=>(bySet[l.setId||l.set]=bySet[l.setId||l.set]||[]).push(l));
   Object.entries(bySet).forEach(([sid,a])=>{const n=a.reduce((t,l)=>t+l.qty,0),tot=TSETS?.[sid]||0;if(n>=25||(tot&&n>=tot*0.5))take('setrh',a,(n)=>`Pokémon ${a[0].set} ${tot&&n>=tot*0.9?'complete ':''}reverse holo lot – ${n}${tot?'/'+tot:''} cards English`,{set:a[0].set,of:tot})});
   // 2) Eeveelutions
-  const ev=free.filter(l=>EEVEE.has(dx(l)));if(ev.reduce((t,l)=>t+l.qty,0)>=5)take('eevee',ev,(n,h)=>`Pokémon Eevee & Eeveelutions card lot – ${n} cards${h?` incl. ${h} ex/V`:''} English`);
+  const ev=free.filter(l=>!used.has(l.uid)&&EEVEE.has(dx(l)));if(ev.reduce((t,l)=>t+l.qty,0)>=5)take('eevee',ev,(n,h)=>`Pokémon Eevee & Eeveelutions card lot – ${n} cards${h?` incl. ${h} ex/V`:''} English`,{},2);else keep(ev,'Eevee-familien – gemmes, til der er mindst 5 til et Eevee-lot (sælger for ca. 10× bulk pr. kort)');
   // 3) én Pokémon (mindst 6 kort)
   const byD={};free.forEach(l=>{const d=dx(l);if(d&&!EEVEE.has(d))(byD[d]=byD[d]||[]).push(l)});
   Object.values(byD).map(a=>[a,a.reduce((t,l)=>t+l.qty,0)]).filter(([a,n])=>n>=6).sort((x,y)=>y[1]-x[1]).slice(0,6).forEach(([a])=>{const nm=baseN(a[0].n);take('poke',a,(n,h)=>`Pokémon ${nm} card lot – ${n} different ${nm} cards${h?` incl. ${h} ex/V`:''} English`,{nm})});
@@ -980,7 +980,7 @@ function lotSuggest(){const S=sellS(),all=S.lots.filter(l=>l.ch==='bulk'&&l.st==
   // 5) startere
   const st=free.filter(l=>!used.has(l.uid)&&STARTERS.has(dx(l)));if(st.reduce((t,l)=>t+l.qty,0)>=10)take('starter',st,n=>`Pokémon starter card lot – ${n} cards (Charmander, Squirtle, Bulbasaur & more) English`);
   // 5a) Gen 1 (#1–151), mindst 30 kort
-  const g1=free.filter(l=>!used.has(l.uid)&&dx(l)>=1&&dx(l)<=151);if(g1.reduce((t,l)=>t+l.qty,0)>=30)take('gen1',g1,(n,h)=>`Pokémon Gen 1 Kanto card lot – ${n} original 151 Pokémon cards${h?` incl. ${h} ex/V`:''} English`,{},3);
+  const g1=free.filter(l=>!used.has(l.uid)&&dx(l)>=1&&dx(l)<=151);if(g1.reduce((t,l)=>t+l.qty,0)<30)keep(g1,'Gen 1 (#1–151) – gemmes, til der er 30+ til et Gen 1-lot (sælger bedre end almindelig bulk)');else take('gen1',g1,(n,h)=>`Pokémon Gen 1 Kanto card lot – ${n} original 151 Pokémon cards${h?` incl. ${h} ex/V`:''} English`,{},3);
   // 5b) trainers
   const tr=free.filter(l=>!used.has(l.uid)&&DET[l.id]?.cat==='Trainer');if(tr.reduce((t,l)=>t+l.qty,0)>=20)take('trainer',tr,n=>`Pokémon Trainer card lot – ${n} trainers (items, supporters, stadiums) English`,{},3);
   // 5c) én type (mindst 20 kort)
