@@ -942,13 +942,22 @@ let TSETS=null;async function loadSets(){if(TSETS)return;TSETS={};try{(await (aw
 function lotRate(t){const S=sellS(),own=(S.lotSales||[]).filter(x=>x.t===t&&x.n>0).map(x=>x.eur/x.n).sort((a,b)=>a-b);
   if(own.length>=2)return{r:own[Math.floor(own.length/2)],src:`egne salg (${own.length})`};return{r:LOT_T[t].b,src:LOT_T[t].est?'skøn – ingen salgsdata endnu':'markedsdata'}}
 const baseN=n=>String(n||'').replace(/\s+(ex|EX|V|VMAX|VSTAR|GX|BREAK|δ|Star)$/,'').replace(/^(Mega|Dark|Light|Shining|Radiant|Alolan|Galarian|Hisuian|Paldean)\s+/,'').trim();
-function lotSuggest(){const S=sellS(),free=S.lots.filter(l=>l.ch==='bulk'&&l.st==='klar'&&!l.lotId);const used=new Set(),out=[];
+let LOT_KEEP=[];
+function lotSuggest(){const S=sellS(),all=S.lots.filter(l=>l.ch==='bulk'&&l.st==='klar'&&!l.lotId);const used=new Set(),out=[];LOT_KEEP=[];
+  const keep=(rows,why)=>{rows=rows.filter(l=>!used.has(l.uid));if(!rows.length)return;rows.forEach(l=>used.add(l.uid));LOT_KEEP.push({why,uids:rows.map(l=>l.uid),n:rows.reduce((t,l)=>t+l.qty,0)})};
+  const isEn=l=>!l.lang||l.lang==='en',isEnergy=l=>DET[l.id]?.cat==='Energy'||/\bEnergy$/i.test(String(l.n||'')),isDmg=l=>/^(PL|HP|DMG|POOR)$/i.test(String(l.cond||''));
+  const byLang={};all.filter(l=>!isEn(l)).forEach(l=>(byLang[l.lang]=byLang[l.lang]||[]).push(l));
+  const LN={es:'spanske',fr:'franske',de:'tyske',it:'italienske',ja:'japanske',jp:'japanske',pt:'portugisiske',nl:'hollandske',zh:'kinesiske',ko:'koreanske'};
+  Object.entries(byLang).forEach(([k,a])=>keep(a,`${LN[k]||k} – lottene sælges som engelske; gemmes til et lot med ${LN[k]||k} kort, når der er 30+`));
+  keep(all.filter(l=>isEn(l)&&isDmg(l)),'skadede kort – holdes ude af lottene');
+  keep(all.filter(l=>isEn(l)&&!isDmg(l)&&isEnergy(l)),'energy – lottene er "no energy"; gemmes til et energy-lot ved 100+');
+  const free=all.filter(l=>!used.has(l.uid));
   if(S.rules.nosort!==false){const isF=l=>l.v==='reverse'||l.v==='holo',cnt=a=>a.reduce((t,l)=>t+l.qty,0);
     const take2=(t,rows,title,extra={})=>{const n=cnt(rows);if(!n)return;rows.forEach(l=>used.add(l.uid));const R=lotRate(t),hits=rows.filter(l=>isSpecialL(l)).length;out.push({t,uids:rows.map(l=>l.uid),n,eur:Math.max(1,Math.round(n*R.r*2)/2),src:R.src,title:title(n),hits,ns:true,...extra})};
-    const ev=free.filter(l=>EEVEE.has(+(l.dex||dexOf(l.id)||0)));if(cnt(ev)>=5&&cnt(ev)<=15)take2('eevee',ev,n=>`Pokémon Eevee & Eeveelutions card lot – ${n} cards English`,{find:true});
+    const ev=free.filter(l=>EEVEE.has(+(l.dex||dexOf(l.id)||0)));if(cnt(ev)>=5)take2('eevee',ev,n=>`Pokémon Eevee & Eeveelutions card lot – ${n} cards English`,{find:true});else keep(ev,'Eevee-familien – gemmes, til der er mindst 5 til et Eevee-lot');
     const chunk=(rows,size,t,title,minLast)=>{let acc=[],c=0;for(const l of rows){if(used.has(l.uid))continue;acc.push(l);c+=l.qty;if(c>=size){take2(t,acc,title);acc=[];c=0}}
-      if(c){const last=[...out].reverse().find(p=>p.t===t);if(c<minLast&&last){acc.forEach(l=>{used.add(l.uid);last.uids.push(l.uid)});last.n+=c;last.eur=Math.round(last.n*lotRate(t).r*2)/2;last.title=title(last.n)}else take2(t,acc,title)}};
-    const g1=free.filter(l=>!used.has(l.uid)&&!EEVEE.has(+(l.dex||dexOf(l.id)||0))&&+(l.dex||dexOf(l.id)||0)>=1&&+(l.dex||dexOf(l.id)||0)<=151);if(cnt(g1)>=30&&S.rules.gen1pile!==false)take2('gen1',g1,n=>`Pokémon Gen 1 Kanto card lot – ${n} original 151 Pokémon cards English`,{find:false,pile:'Gen 1-bunken'});
+      if(c){const last=[...out].reverse().find(p=>p.t===t);if(c<minLast&&last){acc.forEach(l=>{used.add(l.uid);last.uids.push(l.uid)});last.n+=c;last.eur=Math.round(last.n*lotRate(t).r*2)/2;last.title=title(last.n)}else if(c<minLast)keep(acc,t==='holo'?`holo/reverse – for få til et lot (under ${minLast}); gemmes til næste holo-lot`:`normale kort – for få til et lot (under ${minLast}); gemmes til næste bulk-lot`);else take2(t,acc,title)}};
+    const g1=free.filter(l=>!used.has(l.uid)&&!EEVEE.has(+(l.dex||dexOf(l.id)||0))&&+(l.dex||dexOf(l.id)||0)>=1&&+(l.dex||dexOf(l.id)||0)<=151);if(S.rules.gen1pile!==false){if(cnt(g1)>=30)take2('gen1',g1,n=>`Pokémon Gen 1 Kanto card lot – ${n} original 151 Pokémon cards English`,{find:false,pile:'Gen 1-bunken'});else keep(g1,'Gen 1 (#1–151) – gemmes, til der er 30+ til et Gen 1-lot (sælger bedre end almindelig bulk)')}
     chunk(free.filter(isF),50,'holo',n=>`Pokémon ${n} holo & reverse holo cards lot English – no energy`,20);
     chunk(free.filter(l=>!isF(l)),100,'bulk',n=>`${n} Pokémon cards bulk lot English – no energy`,50);
     return out}
@@ -1004,6 +1013,7 @@ let LOT_DET=false;function lotBuilder(){const S=sellS(),made=Object.values(S.lot
     <div class="mut" style="font-size:12.5px;margin:2px 0">${p.n} kort${p.hits?` · ${p.hits} ex/V`:''} · foreslået pris <b>€ ${p.eur}</b> (${kr(p.eur*EUR)}) ≈ ${kr(p.eur*EUR/p.n)}/kort · sælg på <b>${lotPF(p).l}</b> · pris ud fra ${esc(p.src)}</div>
     <div class="mut" style="font-size:12px">${esc(T.why)}</div>${p.ns&&!p.find?`<div style="font-size:12.5px">📦 Ingen sortering: tag <b>${p.n} kort</b> fra ${p.pile||(p.t==='holo'?'holo- og reverse-bunkerne':'bunken med normale kort')} (tæl eller vej dem).</div>`:pick(rows)}
     <div class="iacts"><button class="sm" data-lotmake="${i}">Opret lot</button></div></div>`}).join('');
+  if(LOT_KEEP.length)h+=`<div style="margin-top:10px;padding-top:8px;border-top:1px solid #0002"><b>🗃️ Gemt til senere</b> <span class="mut">– læg dem i en kasse for sig; de bruges i et senere lot</span>${LOT_KEEP.map(k=>`<div style="margin-top:4px"><b>${k.n} kort</b> <span class="mut">${esc(k.why)}</span>${pick(k.uids.map(u=>byU[u]).filter(Boolean))}</div>`).join('')}</div>`;
   h+=`<p class="mut" style="font-size:12px;margin-top:6px">Test: lots lægges op på både <b>Vinted</b> og <b>eBay.de</b> til samme pris. Når et lot sælges, registrerer du hvor – så lærer systemet, hvilket sted der virker bedst for hver lottype. Store partier (500+ kort eller over €60) går til <b>Catawiki</b>.</p></div>`;
   if(made.length){h+=`<div class="fbid" style="margin-bottom:10px"><b>Dine lots</b>`+made.map(m=>{const rows=m.uids.map(u=>byU[u]).filter(Boolean),txt=lotDesc(m,rows),pf=lotPF(m),on=m.on||{},both=pf.k==='begge';
     const chip=Object.keys(on).length?`<span class="ichip" style="background:#7a3cc4">Til salg på ${Object.keys(on).map(k=>k==='vinted'?'Vinted':k==='ebay'?'eBay.de':'Catawiki').join(' + ')}</span>`:'<span class="ichip" style="background:#1f9d55">Klar til at lægge op</span>';
