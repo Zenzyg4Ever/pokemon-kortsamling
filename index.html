@@ -1152,13 +1152,14 @@ const scSmall=document.createElement('canvas');scSmall.width=48;scSmall.height=6
 function scanFrame(){const v=$('#scanov video'),g=scanGuide();if(!g)return null;const c=scSmall.getContext('2d',{willReadFrequently:true});c.drawImage(v,g.x,g.y,g.w,g.h,0,0,48,64);const d=c.getImageData(0,0,48,64).data,a=new Uint8Array(48*64);for(let i=0;i<a.length;i++)a[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return a}
 const scDiff=(a,b)=>{if(!a||!b)return 255;let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
 function scanTick(){if(!SCAN.open||SCAN.paused)return;const f=scanFrame();if(!f)return;const d=scDiff(f,SCAN.prev);SCAN.prev=f;SCAN.diff=d;
+  if(SCAN.moved)SCAN.maxD=Math.max(SCAN.maxD||0,scDiff(f,SCAN.last));
   if(d>SC_MOVE){SCAN.moved=true;SCAN.still=0}else if(d<SC_STILL){SCAN.still++}else SCAN.still=0;
-  if(SCAN.moved&&SCAN.still>=SC_STILLN){SCAN.moved=false;SCAN.still=0;if(scDiff(f,SCAN.last)>SC_SAME){SCAN.last=f;scanShoot()}}
+  if(SCAN.moved&&SCAN.still>=SC_STILLN){SCAN.moved=false;SCAN.still=0;const same=scDiff(f,SCAN.last)<=SC_SAME;if(!same||(SCAN.maxD||0)>14){SCAN.last=f;scanShoot(same)}SCAN.maxD=0}
   const s=$('#scanov .scst');if(s)s.textContent=SCAN.moved?'Venter på at kortet ligger stille …':'Klar – læg næste kort';}
-function scanShoot(){const v=$('#scanov video'),g=scanGuide();if(!g)return;const m=0.06,x=Math.max(0,g.x-g.w*m),y=Math.max(0,g.y-g.h*m),w=Math.min(g.vw-x,g.w*(1+2*m)),h=Math.min(g.vh-y,g.h*(1+2*m));
+function scanShoot(same){const v=$('#scanov video'),g=scanGuide();if(!g)return;const m=0.06,x=Math.max(0,g.x-g.w*m),y=Math.max(0,g.y-g.h*m),w=Math.min(g.vw-x,g.w*(1+2*m)),h=Math.min(g.vh-y,g.h*(1+2*m));
   const k=Math.min(1,1500/h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);const big=c.toDataURL('image/jpeg',0.86);
   const t=document.createElement('canvas');t.height=150;t.width=Math.round(150*c.width/c.height);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
-  const row={k:'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.toDataURL('image/jpeg',0.6),big,st:'wait',at:Date.now()};SCAN.rows.unshift(row);
+  const row={k:'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.toDataURL('image/jpeg',0.6),big,st:'wait',at:Date.now(),dup:!!same};SCAN.rows.unshift(row);
   const el=$('#scanov .scg');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350)}try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}scanBeep('shot');
   scanSave();scanPump();scanList()}
 async function scanPost(body){const r=await fetch(FN_CSCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,...body})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}))}
@@ -1173,7 +1174,7 @@ const COPT=c=>['NM','LP','MP','HP'].map(x=>`<option ${c===x?'selected':''}>${x}<
 function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${r.imp?'<span class="mut">[importeret]</span> ':''}<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
   :r.st==='wait'||r.st==='run'?'<span class="mut">⏳ aflæser …</span>':r.st==='energy'?`<span class="mut">⚡ ${esc(r.why)} – tælles ikke med</span>`:`<span class="bad">⚠︎ ${esc(r.why||'ikke genkendt')}</span>${r.read?.navn?` <span class="mut">(læst: ${esc(r.read.navn)} ${esc(r.read.nummer||'')})</span>`:''}`;
   const fix=SCAN.fix===r.k||r.st==='bad'||r.st==='err';
-  return`<div class="scr" data-sk="${r.k}"><img src="${r.t}" alt="">${a.img?`<img src="${esc(a.img)}/low.webp" alt="">`:''}<div class="i"><div>${st}</div>
+  return`<div class="scr" data-sk="${r.k}"><img src="${r.t}" alt="">${a.img?`<img src="${esc(a.img)}/low.webp" alt="">`:''}<div class="i"><div>${st}</div>${r.dup&&!r.imp?'<div class="mut">Samme kort som det forrige – har du to, er det fint; ellers tryk Slet</div>':''}
   ${r.imp?'':r.st==='ok'||r.st==='bad'?`<div style="margin-top:3px"><select data-scv>${VOPT(r.v)}</select> <select data-scc>${COPT(r.cond||'NM')}</select> ${r.lang&&r.lang!=='en'?`<span class="mut">sprog: ${esc(r.lang)}</span> `:''}<button data-scfix>${fix?'Skjul':'Forkert?'}</button> <button data-scdel>Slet</button></div>`:r.st==='err'?`<div><button data-scretry>Prøv igen</button> <button data-scdel>Slet</button></div>`:r.st==='energy'?`<div><button data-scdel>Slet</button></div>`:''}
   ${fix&&r.st!=='energy'&&r.st!=='wait'&&r.st!=='run'?`<div style="margin-top:4px">${r.alts?.length?`<div class="mut">Tryk på det rigtige kort:</div><div class="alts">${r.alts.map(x=>x.img?`<img src="${esc(x.img)}/low.webp" title="${esc(x.set+' #'+x.no)}" data-scpick="${esc(x.id)}">`:'').join('')}</div>`:''}
     <div style="margin-top:4px"><input data-sctxt placeholder="Navn + nummer, fx Eevee 078/103" style="width:62%"> <button data-scfind>Søg</button></div></div>`:''}</div></div>`}
