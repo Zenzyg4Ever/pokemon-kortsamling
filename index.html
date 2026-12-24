@@ -1044,7 +1044,7 @@ function sellHTML(){const S=sellS(),R=S.rules,L=S.lots;let h0;const act=L.filter
   const trade=Object.entries(store.items).filter(([id,x])=>x.own&&x.trade&&!L.some(l=>l.src==='own'&&l.id===id&&l.st!=='solgt'));
   h0=sellAdvice(act);
   let h=h0+`<div class="sum">${['ct','cm','ebay','bulk'].filter(k=>k!=='cm'||cnt('cm')).map(k=>`<div><span class="mut">${CH[k]}</span><b>${cnt(k)} kort</b><span class="mut">${kr(tot(k))}</span></div>`).join('')}</div>
-  <div class="fbid" style="margin:8px 0"><b>📷 Kortscanner</b> <span class="mut">læg telefonen i holderen og lad kortene glide ind ét ad gangen – scanneren tager selv billedet</span><div class="iacts"><button data-scanopen>${SCAN.rows.length?`Fortsæt scanning (${SCAN.rows.length} kort)`:'Start scanner'}</button></div></div>
+  <div class="fbid" style="margin:8px 0"><b>📷 Kortscanner</b> <span class="mut">læg telefonen i holderen og lad kortene glide ind ét ad gangen – scanneren tager selv billedet</span><div class="iacts">${(SCAN.loaded||scanLoad().then(()=>SCAN.rows.length&&invRender()),'')}<button data-scanopen>${SCAN.rows.some(r=>!r.imp)?`Fortsæt scanning (${SCAN.rows.filter(r=>!r.imp).length} ikke importeret)`:'Start scanner'}</button></div></div>
   <details class="binx" ${L.length?'':'open'}><summary>📥 Tilføj kort til salg</summary>
   <ol class="fsteps"><li>Scan kortene i en scanner-app (fx Pullvue eller TCGplayer) og eksportér/del listen som CSV eller tekst.</li><li><b>Tip:</b> Sortér kortene i bunker før scanning (normale, holo, reverse holo) og importér én bunke ad gangen med den rigtige variant valgt herunder. Det samme med slidte kort og stand.</li><li>Upload filen eller indsæt listen herunder. Én linje pr. kort virker også, fx <code>Charizard ex 199/165</code> eller <code>3x Pikachu SVI 063</code>.</li><li>Tryk <b>Importér</b> – så finder jeg kortene, henter priser og fordeler dem.</li></ol>
   <div class="iacts" style="align-items:center"><span class="mut">Alle kort i denne import er:</span><select id="sellV"><option value="">Variant fra scanningen</option><option value="normal">Normal (ikke-holo)</option><option value="holo">Holo</option><option value="reverse">Reverse holo</option></select><select id="sellC"><option value="">Stand fra scanningen</option>${CONDS.map(c=>`<option value="${c[0]}">${c[0]} – ${c[1]}</option>`).join('')}</select></div><div class="iacts" style="align-items:center"><label class="bfp"><input type="checkbox" id="sellNew" checked> Tag kun nye kort med (Pullvue-listen bygger videre på de tidligere scanninger)</label>${S.seen&&Object.keys(S.seen).length?`<span class="mut">Husker ${Object.values(S.seen).reduce((t,v)=>t+v,0)} kort fra sidste import</span><button class="sm" data-sellseen>Glem – jeg har tømt Pullvue</button>`:''}</div><div class="iacts"><input type="file" id="sellFile" accept=".csv,.txt,text/csv,text/plain"><button data-sellimp>Importér</button><button data-sellman>+ Tilføj kort manuelt</button>${trade.length?`<button data-selltrade>+ Tilføj ${trade.length} "kan byttes" fra samlingen</button>`:''}</div>
@@ -1118,10 +1118,12 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
 /* ---- Kamera-kortscanner (kun Daniel) ---- */
 const FN_CSCAN=SUPA_URL+'/functions/v1/kort-cardscan';
 const SCAN={rows:[],open:false,stream:null,timer:null,prev:null,last:null,still:0,moved:true,busy:0,paused:false,diff:0,loaded:false,torch:false,fix:null};
+let SC_AC=null;function scanBeep(kind){try{if(!SC_AC||SCAN.sound===false)return;if(SC_AC.state==='suspended')SC_AC.resume();const t=SC_AC.currentTime,seq=kind==='ok'?[[880,0],[1320,.09]]:kind==='bad'?[[330,0],[220,.14]]:[[1000,0]];
+  for(const[f,d]of seq){const o=SC_AC.createOscillator(),g=SC_AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.12);o.connect(g).connect(SC_AC.destination);o.start(t+d);o.stop(t+d+0.14)}}catch(e){}}
 const SC_MOVE=9,SC_STILL=2.2,SC_SAME=4.5,SC_STILLN=5,SC_PAR=3;
 async function scanLoad(){if(SCAN.loaded)return;SCAN.loaded=true;const r=await idb.get('scan:rows');SCAN.rows=Array.isArray(r)?r.map(x=>x.st==='wait'||x.st==='run'?{...x,st:'err',why:'afbrudt – tryk Prøv igen'}:x):[]}
 function scanSave(){idb.set('scan:rows',SCAN.rows.map(({big,...x})=>x))}
-const scanOK=()=>SCAN.rows.filter(r=>r.st==='ok'),scanBad=()=>SCAN.rows.filter(r=>r.st==='bad'||r.st==='err'),scanWait=()=>SCAN.rows.filter(r=>r.st==='wait'||r.st==='run');
+const scanOK=()=>SCAN.rows.filter(r=>r.st==='ok'&&!r.imp),scanBad=()=>SCAN.rows.filter(r=>r.st==='bad'||r.st==='err'),scanWait=()=>SCAN.rows.filter(r=>r.st==='wait'||r.st==='run');
 const scanCost=()=>{const t=SCAN.rows.reduce((a,r)=>({i:a.i+(r.u?.input_tokens||0),o:a.o+(r.u?.output_tokens||0)}),{i:0,o:0});return (t.i*3+t.o*15)/1e6*7}; // kr, Sonnet-priser ca.
 function scanCSS(){if($('#scancss'))return;const s=document.createElement('style');s.id='scancss';s.textContent=`
 #scanov{position:fixed;inset:0;z-index:9999;background:#111;color:#eee;display:flex;flex-direction:column;font-size:14px}
@@ -1157,7 +1159,7 @@ function scanShoot(){const v=$('#scanov video'),g=scanGuide();if(!g)return;const
   const k=Math.min(1,1500/h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);const big=c.toDataURL('image/jpeg',0.86);
   const t=document.createElement('canvas');t.height=150;t.width=Math.round(150*c.width/c.height);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
   const row={k:'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.toDataURL('image/jpeg',0.6),big,st:'wait',at:Date.now()};SCAN.rows.unshift(row);
-  const el=$('#scanov .scg');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350)}try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+  const el=$('#scanov .scg');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350)}try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}scanBeep('shot');
   scanSave();scanPump();scanList()}
 async function scanPost(body){const r=await fetch(FN_CSCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,...body})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}))}
 function scanApply(row,j){row.u=j.usage||row.u;if(j.ok){row.st='ok';row.r={id:j.id,n:j.n,no:j.no,set:j.set,setId:j.setId,img:j.img,dex:j.dex,cat:j.cat};row.how=j.how;row.v=row.v??j.v??'';row.cond=row.cond||j.cond||'NM';row.lang=row.lang||j.lang||'en';row.alts=j.alts||[];row.read=j.read;row.why=''}
@@ -1165,23 +1167,23 @@ function scanApply(row,j){row.u=j.usage||row.u;if(j.ok){row.st='ok';row.r={id:j.
   else{row.st=j.error?'err':'bad';row.why=j.why||j.error||'ikke genkendt';row.alts=j.alts||row.alts||[];row.read=j.read||row.read;if(j.v!=null&&row.v==null)row.v=j.v;if(j.cond&&!row.cond)row.cond=j.cond;if(j.lang&&!row.lang)row.lang=j.lang}}
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
   (async()=>{try{const j=await scanPost({img:row.big});scanApply(row,j);if(row.st!=='err')delete row.big}catch(e){row.st='err';row.why='netværksfejl – tryk Prøv igen'}SCAN.busy--;
-    if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row)}scanSave();scanList();scanPump()})()}}
+    if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row)}else scanBeep(row.st==='ok'?'ok':row.st==='energy'?'shot':'bad');scanSave();scanList();scanPump()})()}}
 const VOPT=v=>['','holo','reverse'].map(x=>`<option value="${x}" ${(v||'')===x?'selected':''}>${x===''?'normal':x}</option>`).join('');
 const COPT=c=>['NM','LP','MP','HP'].map(x=>`<option ${c===x?'selected':''}>${x}</option>`).join('');
-function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
+function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${r.imp?'<span class="mut">[importeret]</span> ':''}<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
   :r.st==='wait'||r.st==='run'?'<span class="mut">⏳ aflæser …</span>':r.st==='energy'?`<span class="mut">⚡ ${esc(r.why)} – tælles ikke med</span>`:`<span class="bad">⚠︎ ${esc(r.why||'ikke genkendt')}</span>${r.read?.navn?` <span class="mut">(læst: ${esc(r.read.navn)} ${esc(r.read.nummer||'')})</span>`:''}`;
   const fix=SCAN.fix===r.k||r.st==='bad'||r.st==='err';
   return`<div class="scr" data-sk="${r.k}"><img src="${r.t}" alt="">${a.img?`<img src="${esc(a.img)}/low.webp" alt="">`:''}<div class="i"><div>${st}</div>
-  ${r.st==='ok'||r.st==='bad'?`<div style="margin-top:3px"><select data-scv>${VOPT(r.v)}</select> <select data-scc>${COPT(r.cond||'NM')}</select> ${r.lang&&r.lang!=='en'?`<span class="mut">sprog: ${esc(r.lang)}</span> `:''}<button data-scfix>${fix?'Skjul':'Forkert?'}</button> <button data-scdel>Slet</button></div>`:r.st==='err'?`<div><button data-scretry>Prøv igen</button> <button data-scdel>Slet</button></div>`:r.st==='energy'?`<div><button data-scdel>Slet</button></div>`:''}
+  ${r.imp?'':r.st==='ok'||r.st==='bad'?`<div style="margin-top:3px"><select data-scv>${VOPT(r.v)}</select> <select data-scc>${COPT(r.cond||'NM')}</select> ${r.lang&&r.lang!=='en'?`<span class="mut">sprog: ${esc(r.lang)}</span> `:''}<button data-scfix>${fix?'Skjul':'Forkert?'}</button> <button data-scdel>Slet</button></div>`:r.st==='err'?`<div><button data-scretry>Prøv igen</button> <button data-scdel>Slet</button></div>`:r.st==='energy'?`<div><button data-scdel>Slet</button></div>`:''}
   ${fix&&r.st!=='energy'&&r.st!=='wait'&&r.st!=='run'?`<div style="margin-top:4px">${r.alts?.length?`<div class="mut">Tryk på det rigtige kort:</div><div class="alts">${r.alts.map(x=>x.img?`<img src="${esc(x.img)}/low.webp" title="${esc(x.set+' #'+x.no)}" data-scpick="${esc(x.id)}">`:'').join('')}</div>`:''}
     <div style="margin-top:4px"><input data-sctxt placeholder="Navn + nummer, fx Eevee 078/103" style="width:62%"> <button data-scfind>Søg</button></div></div>`:''}</div></div>`}
 function scanList(){const l=$('#scanov .scl');if(!l)return;const ok=scanOK().length,bad=scanBad().length,w=scanWait().length,en=SCAN.rows.filter(r=>r.st==='energy').length;
-  $('#scanov .scn').innerHTML=`<b>${ok} kort</b>${w?`<b>⏳ ${w}</b>`:''}${bad?`<b class="bad">⚠︎ ${bad}</b>`:''}${en?`<b>⚡ ${en}</b>`:''}<b>≈ ${kr(scanCost())}</b>`;
+  $('#scanov .scn').innerHTML=`<b>${ok} nye</b>${w?`<b>⏳ ${w}</b>`:''}${bad?`<b class="bad">⚠︎ ${bad}</b>`:''}${en?`<b>⚡ ${en}</b>`:''}<b>≈ ${kr(scanCost())}</b>`;
   l.innerHTML=SCAN.rows.length?SCAN.rows.slice(0,150).map(scanRowHTML).join('')+(SCAN.rows.length>150?`<p class="mut">+ ${SCAN.rows.length-150} ældre kort</p>`:''):'<p class="mut">Læg det første kort i den gule ramme. Scanneren tager selv billedet, når kortet ligger stille. Læg næste kort oven på det forrige.</p>';
-  const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=`Importér ${ok} kort (erstat bulk)`}
-async function scanOpen(){await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=false;SCAN.prev=SCAN.last=null;SCAN.moved=true;
+  const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=ok?`Importér ${ok} nye kort`:'Importér';const im=SCAN.rows.filter(r=>r.imp).length;if(im)$('#scanov .scn').innerHTML+=`<b>${im} importeret</b>`}
+async function scanOpen(){try{if(navigator.audioSession)navigator.audioSession.type='playback';SC_AC=SC_AC||new (window.AudioContext||window.webkitAudioContext)();SC_AC.resume()}catch(e){}await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=false;SCAN.prev=SCAN.last=null;SCAN.moved=true;
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML=`<div class="scv"><video playsinline muted autoplay></video><div class="scg"></div><div class="scs"><b class="scst">Starter kamera …</b><span class="scn" style="display:contents"></span></div></div>
-  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
+  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
   document.body.appendChild(ov);scanList();
   try{SCAN.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});const v=$('#scanov video');v.srcObject=SCAN.stream;await v.play().catch(()=>{});
     v.addEventListener('loadedmetadata',scanPlaceGuide);setTimeout(scanPlaceGuide,600);addEventListener('resize',scanPlaceGuide);SCAN.timer=setInterval(scanTick,120);
@@ -1189,15 +1191,13 @@ async function scanOpen(){await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=
   }catch(e){$('#scanov .scst').textContent='Kameraet kunne ikke startes: '+(e.message||e)+' – tillad kamera for siden'}
   scanPump()}
 function scanClose(){SCAN.open=false;clearInterval(SCAN.timer);try{SCAN.stream?.getTracks().forEach(t=>t.stop())}catch(e){}SCAN.stream=null;removeEventListener('resize',scanPlaceGuide);$('#scanov')?.remove();invRender()}
-async function scanImport(){const ok=scanOK();if(!ok.length){alert('Ingen genkendte kort at importere endnu.');return}
-  if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst. Importér alligevel uden dem?`))return;
-  const bad=scanBad().length,S=sellS(),old=S.lots.filter(l=>l.ch==='bulk'&&l.st==='klar'&&!l.lotId);
-  if(!confirm(`Erstat din bulk med scanningen?\n\n• ${old.reduce((t,l)=>t+l.qty,0)} gamle bulk-kort fjernes (der laves backup først)\n• ${ok.length} scannede kort importeres og fordeles (kort over ${S.rules.bulk} kr går til enkeltsalg)${bad?`\n• ${bad} kort er ikke genkendt og kommer IKKE med`:''}`))return;
-  const b=await scanPost({action:'backup',note:`Før ny kameraskanning (${ok.length} kort) ${new Date().toLocaleString('da-DK')}`});if(!b.ok){alert('Backup fejlede – intet er ændret: '+(b.error||''));return}
-  const oldU=new Set(old.map(l=>l.uid));S.lots=S.lots.filter(l=>!oldU.has(l.uid));
+async function scanImport(){const ok=scanOK();if(!ok.length){alert('Ingen nye genkendte kort at importere.');return}
+  if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst – de kommer med ved næste import. Importér de ${ok.length} færdige nu?`))return;
+  const b=await scanPost({action:'backup',note:`Før import fra kamerascanner (${ok.length} kort) ${new Date().toLocaleString('da-DK')}`});if(!b.ok){alert('Backup fejlede – intet er ændret: '+(b.error||''));return}
   const fl='Kamerascanning · '+new Date().toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const n=addLots(ok.map(r=>({...r.r,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',qty:1,file:fl})),'scan');
-  SCAN.rows=SCAN.rows.filter(r=>r.st!=='ok');scanSave();save();scanClose();SELL_MSG=`${n} scannede kort importeret – henter priser og fordeler …`;invRender();await sellPrices();distribute();SELL_MSG=`${n} scannede kort importeret og fordelt`;save();invRender();setTimeout(()=>{SELL_MSG='';invRender()},6000)}
+  ok.forEach(r=>r.imp=Date.now());scanSave();save();scanList();const m=$('#scanov .scst');if(m)m.textContent=`${n} kort importeret ✓`;
+  await sellPrices();distribute();save()}
 document.addEventListener('click',async e=>{const t=e.target;if(t.closest('[data-scanopen]')){e.stopPropagation();scanOpen();return}
   if(!t.closest('#scanov'))return;e.stopPropagation();const rowEl=t.closest('[data-sk]'),row=rowEl&&SCAN.rows.find(r=>r.k===rowEl.dataset.sk);
   if(t.closest('[data-scclose]'))return scanClose();
@@ -1205,7 +1205,8 @@ document.addEventListener('click',async e=>{const t=e.target;if(t.closest('[data
   if(t.closest('[data-scpause]')){SCAN.paused=!SCAN.paused;t.closest('button').textContent=SCAN.paused?'▶︎ Fortsæt':'⏸ Pause';$('#scanov .scst').textContent=SCAN.paused?'På pause':'Klar';return}
   if(t.closest('[data-sctorch]')){try{const tr=SCAN.stream.getVideoTracks()[0];SCAN.torch=!SCAN.torch;await tr.applyConstraints({advanced:[{torch:SCAN.torch}]})}catch(err){alert('Lys understøttes ikke af denne browser/telefon')}return}
   if(t.closest('[data-scimp]'))return scanImport();
-  if(t.closest('[data-scclear]')){if(confirm('Slette hele den igangværende scanning?')){SCAN.rows=[];scanSave();scanList()}return}
+  if(t.closest('[data-scsound]')){SCAN.sound=SCAN.sound===false;t.closest('button').textContent=SCAN.sound===false?'🔇 Lyd fra':'🔊 Lyd';if(SCAN.sound!==false){SC_AC?.resume();scanBeep('ok')}return}
+  if(t.closest('[data-scclear]')){if(confirm(SCAN.rows.some(r=>!r.imp&&r.st==='ok')?'Der er scannede kort, som ikke er importeret. Slette hele scanningen alligevel?':'Rydde listen i scanneren? (importerede kort bliver i salgslisten)')){SCAN.rows=[];scanSave();scanList()}return}
   if(!row)return;
   if(t.closest('[data-scdel]')){SCAN.rows=SCAN.rows.filter(r=>r!==row);scanSave();return scanList()}
   if(t.closest('[data-scfix]')){SCAN.fix=SCAN.fix===row.k?null:row.k;return scanList()}
