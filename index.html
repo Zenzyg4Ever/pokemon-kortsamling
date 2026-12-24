@@ -1168,7 +1168,7 @@ function scanApply(row,j){row.u=j.usage||row.u;if(j.ok){row.st='ok';row.r={id:j.
   else{row.st=j.error?'err':'bad';row.why=j.why||j.error||'ikke genkendt';row.alts=j.alts||row.alts||[];row.read=j.read||row.read;if(j.v!=null&&row.v==null)row.v=j.v;if(j.cond&&!row.cond)row.cond=j.cond;if(j.lang&&!row.lang)row.lang=j.lang}}
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
   (async()=>{try{const j=await scanPost({img:row.big});scanApply(row,j);if(row.st!=='err')delete row.big}catch(e){row.st='err';row.why='netværksfejl – tryk Prøv igen'}SCAN.busy--;
-    if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row)}else scanBeep(row.st==='ok'?'ok':row.st==='energy'?'shot':'bad');scanSave();scanList();scanPump()})()}}
+    if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row)}else if(row.st==='bad'||row.st==='err')scanBeep('bad');scanSave();scanList();scanPump()})()}}
 const VOPT=v=>['','holo','reverse'].map(x=>`<option value="${x}" ${(v||'')===x?'selected':''}>${x===''?'normal':x}</option>`).join('');
 const COPT=c=>['NM','LP','MP','HP'].map(x=>`<option ${c===x?'selected':''}>${x}</option>`).join('');
 function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${r.imp?'<span class="mut">[importeret]</span> ':''}<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
