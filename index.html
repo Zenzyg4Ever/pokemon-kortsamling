@@ -937,6 +937,7 @@ const LOT_T={ /* € pr. kort – startværdier fra solgte lots (eBay/Catawiki, 
   type:{l:'Type-lot',b:0.08,pf:'Vinted',est:true,why:'Lots med én type (fx alle Vand- eller Ild-kort) bruges af børn og spillere til at bygge decks'},
   trainer:{l:'Trainer-lot',b:0.06,pf:'Vinted',est:true,why:'Spillere køber trainer-lots (items, supportere, stadiums) til deres decks'},
   setn:{l:'Kort fra ét sæt',b:0.06,pf:'eBay',why:'Sæt-lots hjælper samlere med at fuldføre sæt – bedre end blandet bulk'},
+  energy:{l:'Energy-lot',b:0.02,pf:'eBay',est:true,why:'Spillere køber basis-energi i bunker til deres decks – lav pris pr. kort, men bedre end at smide dem ud'},
   bulk:{l:'Blandet bulk',b:0.045,pf:'eBay',why:'Blandet bulk sælger for ca. 5 cent pr. kort på eBay'}
 };
 const EEVEE=new Set([133,134,135,136,196,197,470,471,700]);
@@ -947,12 +948,14 @@ const baseN=n=>String(n||'').replace(/\s+(ex|EX|V|VMAX|VSTAR|GX|BREAK|δ|Star)$/
 let LOT_KEEP=[];
 function lotSuggest(){const S=sellS(),all=S.lots.filter(l=>l.ch==='bulk'&&l.st==='klar'&&!l.lotId);const used=new Set(),out=[];LOT_KEEP=[];
   const keep=(rows,why)=>{rows=rows.filter(l=>!used.has(l.uid));if(!rows.length)return;rows.forEach(l=>used.add(l.uid));LOT_KEEP.push({why,uids:rows.map(l=>l.uid),n:rows.reduce((t,l)=>t+l.qty,0)})};
-  const isEn=l=>!l.lang||l.lang==='en',isEnergy=l=>DET[l.id]?.cat==='Energy'||/\bEnergy$/i.test(String(l.n||'')),isDmg=l=>/^(PL|HP|DMG|POOR)$/i.test(String(l.cond||''));
+  const isEn=l=>!l.lang||l.lang==='en'||l.lang==='English',isEnergy=l=>/^(Basic )?(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy|Dragon|Colorless) Energy$/i.test(String(l.n||'').trim())&&!isSpecialL(l),isDmg=l=>/^(PL|HP|DMG|POOR)$/i.test(String(l.cond||''));
   const byLang={};all.filter(l=>!isEn(l)).forEach(l=>(byLang[l.lang]=byLang[l.lang]||[]).push(l));
   const LN={es:'spanske',fr:'franske',de:'tyske',it:'italienske',ja:'japanske',jp:'japanske',pt:'portugisiske',nl:'hollandske',zh:'kinesiske',ko:'koreanske'};
   Object.entries(byLang).forEach(([k,a])=>keep(a,`${LN[k]||k} – lottene sælges som engelske; gemmes til et lot med ${LN[k]||k} kort, når der er 30+`));
   keep(all.filter(l=>isEn(l)&&isDmg(l)),'skadede kort – holdes ude af lottene');
-  keep(all.filter(l=>isEn(l)&&!isDmg(l)&&isEnergy(l)),'energy – lottene er "no energy"; gemmes til et energy-lot ved 100+');
+  { const en=all.filter(l=>!used.has(l.uid)&&isEn(l)&&!isDmg(l)&&isEnergy(l)),ne=en.reduce((t,l)=>t+l.qty,0);
+    if(ne>=50){en.forEach(l=>used.add(l.uid));const R=lotRate('energy');out.push({t:'energy',uids:en.map(l=>l.uid),n:ne,eur:Math.max(1,Math.round(ne*R.r*2)/2),src:R.src,title:`${ne} Pokémon basic energy cards lot English – mixed types`,hits:0,ns:true,find:true})}
+    else keep(en,'basis-energi – gemmes til et energy-lot ved 50+ (special energy og gamle energier kommer med i de andre lots)') }
   const free=all.filter(l=>!used.has(l.uid));
   if(S.rules.nosort!==false){const isF=l=>l.v==='reverse'||l.v==='holo',cnt=a=>a.reduce((t,l)=>t+l.qty,0);
     const take2=(t,rows,title,extra={})=>{const n=cnt(rows);if(!n)return;rows.forEach(l=>used.add(l.uid));const R=lotRate(t),hits=rows.filter(l=>isSpecialL(l)).length;out.push({t,uids:rows.map(l=>l.uid),n,eur:Math.max(1,Math.round(n*R.r*2)/2),src:R.src,title:title(n),hits,ns:true,...extra})};
@@ -1144,7 +1147,7 @@ const SCAN={rows:[],open:false,stream:null,timer:null,prev:null,last:null,still:
 let SC_AC=null;function scanBeep(kind){try{if(!SC_AC||SCAN.sound===false)return;if(SC_AC.state==='suspended')SC_AC.resume();const t=SC_AC.currentTime,seq=kind==='ok'?[[880,0],[1320,.09]]:kind==='bad'?[[330,0],[220,.14]]:[[1000,0]];
   for(const[f,d]of seq){const o=SC_AC.createOscillator(),g=SC_AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.12);o.connect(g).connect(SC_AC.destination);o.start(t+d);o.stop(t+d+0.14)}}catch(e){}}
 const SC_MOVE=9,SC_STILL=2.2,SC_SAME=4.5,SC_STILLN=5,SC_PAR=3;
-async function scanLoad(){if(SCAN.loaded)return;SCAN.loaded=true;const r=await idb.get('scan:rows');SCAN.rows=Array.isArray(r)?r.map(x=>x.st==='wait'||x.st==='run'?{...x,st:'err',why:'afbrudt – tryk Prøv igen'}:x):[]}
+async function scanLoad(){if(SCAN.loaded)return;SCAN.loaded=true;const r=await idb.get('scan:rows');SCAN.rows=Array.isArray(r)?r.map(x=>x.st==='wait'||x.st==='run'?{...x,st:'err',why:'afbrudt – tryk Prøv igen'}:x.st==='energy'?{...x,st:'bad',read:{navn:x.why},why:'energi – skriv navn og nummer herunder, eller scan kortet igen'}:x):[]}
 function scanSave(){idb.set('scan:rows',SCAN.rows.map(({big,...x})=>x))}
 const scanIn=r=>{if(!r.imp)return false;const L=sellS().lots;return r.impF?L.some(l=>(l.files||[]).includes(r.impF)):L.some(l=>l.id===r.r?.id)};
 const scanOK=()=>SCAN.rows.filter(r=>r.st==='ok'&&!scanIn(r)),scanBad=()=>SCAN.rows.filter(r=>r.st==='bad'||r.st==='err'),scanWait=()=>SCAN.rows.filter(r=>r.st==='wait'||r.st==='run');
