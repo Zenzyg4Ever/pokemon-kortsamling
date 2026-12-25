@@ -739,7 +739,7 @@ function budgetNow(){const ym=new Date().toISOString().slice(0,7),I=inv(),S=scan
   (I.holdings||[]).forEach(h=>{if(String(h.date||'').startsWith(ym))bought+=(h.buy||0)*(h.qty||1);if(h.sold&&String(h.sold.date||'').startsWith(ym))sold+=(h.sold.price||0)*(h.qty||1)});
   Object.values(store.items).forEach(x=>{if(x.own&&x.buy&&String(x.bdate||'').startsWith(ym))bought+=x.buy});
   (I.lotBuys||[]).forEach(x=>{if(String(x.date||'').startsWith(ym))bought+=x.dkk||0});return{dep,sold,bought,avail:dep+sold-bought}}
-async function fundLoad(){try{INV_F=await rpc('kort_finds_get',{tok:TOKEN,lim:300})}catch(e){INV_F=[]}}
+async function fundLoad(){try{INV_F=await rpc('kort_finds_get',{tok:TOKEN,lim:300})}catch(e){INV_F=[]}if(Array.isArray(INV_F))INV_F.forEach(f=>{if(f.source==='Muse'&&/facebook\.com|fb\.com/.test(f.url||''))f.source='Facebook'})}
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' t':Math.round(m/1440)+' d'};
 function bidOf(f){const mb=f.data?.ai?.maxBid;const p0=Number(f.price)||0;if(mb>0)return p0&&p0<mb?Math.round(p0*0.85/25)*25||p0:mb;const p=Number(f.price)||0;return Math.max(10,Math.floor(p*0.75/25)*25||Math.round(p*0.75))}
 function bidText(f){const b=FUND_BID[f.id]??bidOf(f);return`Hej! Jeg er interesseret i din annonce "${f.title}". Vil du tage ${b} kr. for det? Jeg kan betale med MobilePay med det samme og hente, eller betale for forsendelse. Mvh Daniel`}
