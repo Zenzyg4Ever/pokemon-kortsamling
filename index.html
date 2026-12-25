@@ -737,7 +737,8 @@ const scanS=()=>{store.scan=store.scan||{};return store.scan};
 function budgetNow(){const ym=new Date().toISOString().slice(0,7),I=inv(),S=scanS();const dep=Number(S.monthly??1000);let sold=0,bought=0;
   (I.sold||[]).forEach(x=>{if(String(x.sold?.date||'').startsWith(ym))sold+=(x.sold.price||0)*(x.qty||1)});
   (I.holdings||[]).forEach(h=>{if(String(h.date||'').startsWith(ym))bought+=(h.buy||0)*(h.qty||1);if(h.sold&&String(h.sold.date||'').startsWith(ym))sold+=(h.sold.price||0)*(h.qty||1)});
-  Object.values(store.items).forEach(x=>{if(x.own&&x.buy&&String(x.bdate||'').startsWith(ym))bought+=x.buy});return{dep,sold,bought,avail:dep+sold-bought}}
+  Object.values(store.items).forEach(x=>{if(x.own&&x.buy&&String(x.bdate||'').startsWith(ym))bought+=x.buy});
+  (I.lotBuys||[]).forEach(x=>{if(String(x.date||'').startsWith(ym))bought+=x.dkk||0});return{dep,sold,bought,avail:dep+sold-bought}}
 async function fundLoad(){try{INV_F=await rpc('kort_finds_get',{tok:TOKEN,lim:300})}catch(e){INV_F=[]}}
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' t':Math.round(m/1440)+' d'};
 function bidOf(f){const mb=f.data?.ai?.maxBid;const p0=Number(f.price)||0;if(mb>0)return p0&&p0<mb?Math.round(p0*0.85/25)*25||p0:mb;const p=Number(f.price)||0;return Math.max(10,Math.floor(p*0.75/25)*25||Math.round(p*0.75))}
@@ -763,10 +764,12 @@ function endsAt(f){const t=String(f.data?.ends||'');const m=t.match(/(\d{1,2})\.
 function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!my&&!o)return'';const st=my?.st?MYST[my.st]:null,hist=my?.hist||[];
   let h=`<div class="fbid" style="margin-top:6px">${st?`<span class="ichip" style="background:${st[1]}">${st[0]}${my.st==='modbud'&&my.counter?' '+kr(my.counter):''}${my.st==='vundet'&&my.paid?' '+kr(my.paid):''}</span> `:''}${my?.max?`<span class="mut">din max-grænse: <b>${kr(my.max)}</b></span>`:''}${f.data?.ends?` <span class="mut">· slutter ${esc(f.data.ends)}</span>`:''}`;
   if(hist.length)h+=`<div style="font-size:12.5px;margin-top:4px">${hist.slice().reverse().map(x=>`<div>${esc(x.d)} · ${MYST[x.st]?.[0]||esc(x.st)}${x.amt?` · <b>${kr(x.amt)}</b>`:''}${x.note?` · <span class="mut">${esc(x.note)}</span>`:''}</div>`).join('')}</div>`;
-  if(o)h+=`<div class="iacts" style="align-items:center;flex-wrap:wrap;margin-top:6px"><select data-mys="${esc(f.id)}">${Object.entries(MYST).map(([k,v])=>`<option value="${k}"${(my?.st||'budt')===k?' selected':''}>${v[0]}</option>`).join('')}</select><label>Beløb <input type="number" data-mya="${esc(f.id)}" style="width:80px"> kr</label><label>Max <input type="number" data-mym="${esc(f.id)}" value="${my?.max??(f.data?.ai?.maxBid||'')}" style="width:80px"> kr</label><input data-myn="${esc(f.id)}" placeholder="Note" style="width:140px"><button class="sm" data-mysave="${esc(f.id)}">Gem</button></div><p class="mut" style="font-size:12px;margin:2px 0 0">Beløb = dit bud, sælgers modbud eller købsprisen, alt efter status.</p>`;
+  if(o)h+=`<div class="iacts" style="align-items:center;flex-wrap:wrap;margin-top:6px"><select data-mys="${esc(f.id)}">${Object.entries(MYST).map(([k,v])=>`<option value="${k}"${(my?.st||'budt')===k?' selected':''}>${v[0]}</option>`).join('')}</select><label>Beløb <input type="number" data-mya="${esc(f.id)}" style="width:80px"> kr</label><label>Max <input type="number" data-mym="${esc(f.id)}" value="${my?.max??(f.data?.ai?.maxBid||'')}" style="width:80px"> kr</label><input data-myn="${esc(f.id)}" placeholder="Note" style="width:140px"><label>Ved køb – pris i alt inkl. gebyr og fragt <input type="number" data-myt="${esc(f.id)}" style="width:80px"></label><select data-mycur="${esc(f.id)}">${['DKK','SEK','EUR','NOK'].map(c=>`<option ${c===(/tradera/i.test(f.source)?'SEK':/catawiki/i.test(f.source)?'EUR':'DKK')?'selected':''}>${c}</option>`).join('')}</select><button class="sm" data-mysave="${esc(f.id)}">Gem</button></div><p class="mut" style="font-size:12px;margin:2px 0 0">Beløb = dit bud, sælgers modbud eller købsprisen, alt efter status. Ved "Vundet/købt" trækkes prisen i alt fra månedens budget (omregnet til kr).</p>`;
   return h+'</div>'}
+const FX={DKK:1,SEK:0.68,EUR:7.46,NOK:0.64};
 function fundHTML(){const S=scanS(),B=budgetNow();let h='';
   h+=`<div class="sum"><div><span class="mut">Månedligt indskud</span><b><input type="number" class="fbud" data-scanf="monthly" value="${S.monthly??1000}" min="0" step="100"> kr</b></div><div><span class="mut">Solgt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.sold)}</b></div><div><span class="mut">Købt i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</span><b>${kr(B.bought)}</b></div><div><span class="mut">Tilbage at købe for</span><b style="color:${B.avail>0?'#1f9d55':'#d7263d'}">${kr(B.avail)}</b></div></div>`;
+  {const ym=new Date().toISOString().slice(0,7),lb=(inv().lotBuys||[]).filter(x=>String(x.date).startsWith(ym));if(lb.length)h+=`<div class="fbid" style="margin:6px 0"><b>Køb af fund i ${new Date().toLocaleDateString('da-DK',{month:'long'})}</b>${lb.map(x=>`<div style="font-size:13px;margin-top:3px">${esc(x.date)} · ${esc(x.title)} <span class="mut">(${esc(x.src)})</span> · <b>${kr(x.dkk)}</b>${x.cur!=='DKK'&&!x.bank?` <span class="mut">= ${x.orig} ${x.cur} omregnet</span>`:x.bank?' <span class="mut">(beløb fra banken)</span>':''} <button class="sm" data-lbfix="${esc(x.fid)}">Ret beløb</button> <button class="sm rm" data-lbdel="${esc(x.fid)}">Fjern</button></div>`).join('')}</div>`}
   h+=`<details class="binx" ${S.topic?'':'open'}><summary>⚙︎ Alarmer og søgninger</summary>
   ${S.topic?`<p><b>Push er sat op.</b> Emne: <code>${esc(S.topic)}</code> <button class="sm" data-fcopy="${esc(S.topic)}">Kopiér</button></p>`:`<p>Alarmer sendes som push via den gratis app <b>ntfy</b>. Tryk på knappen, så laver jeg et hemmeligt emne til dig.</p><button data-fsetup>Opret alarmer</button>`}
   ${S.topic?`<div class="fbid"><b>Vigtigt:</b> Den gratis ntfy-server blokerer beskeder fra vores server, fordi den deler IP-adresse med mange andre. Det løses med en gratis ntfy-konto:<ol class="fsteps"><li>Opret en konto på <b>ntfy.sh</b> (Sign up) og log ind i ntfy-appen med den.</li><li>Under <b>Account → Access tokens</b>: opret et token.</li><li>I Supabase → projektet → <b>Edge Functions → Secrets</b>: tilføj <code>NTFY_TOKEN</code> med tokenet som værdi. Del det aldrig i chatten.</li><li>Tryk <b>Send test</b>.</li></ol>${FUND_NTFY?.token?'<p style="color:#1f9d55">✓ Token er sat op på serveren.</p>':''}</div>
@@ -1285,7 +1288,11 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
     if(st==='budt'&&amt)my.bid=amt;if(st==='modbud')my.counter=amt;if(st==='vundet')my.paid=amt;
     if(amt&&mx&&amt>mx&&['budt','vundet'].includes(st)&&!confirm(`Beløbet ${kr(amt)} er over din max-grænse på ${kr(mx)}. Gem alligevel?`))return;
     f.data={...(f.data||{}),my};delete FUND_MYO[id];invRender();try{await rpc('kort_find_my',{tok:TOKEN,fid:id,my})}catch(_){alert('Kunne ikke gemme buddet – prøv igen.')}
-    if(st==='vundet'&&f.status!=='købt')setSt(id,'købt');return}
+    const tot=Number(q('data-myt')?.value)||null,cur=q('data-mycur')?.value||'DKK';
+    if(st==='vundet'){const amtT=tot||amt;if(amtT){const dkk=Math.round(amtT*(FX[cur]||1));const I=inv();I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==id);I.lotBuys.push({fid:id,title:f.title||'',src:f.source||'',date:new Date().toISOString().slice(0,10),dkk,orig:amtT,cur});save()}}
+    if(st==='vundet'&&f.status!=='købt')setSt(id,'købt');else invRender();return}
+  if(b=g('[data-lbdel]')){e.stopPropagation();const I=inv();I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==b.dataset.lbdel);save();invRender();return}
+  if(b=g('[data-lbfix]')){e.stopPropagation();const I=inv(),x=(I.lotBuys||[]).find(y=>y.fid===b.dataset.lbfix);if(!x)return;const v=prompt('Det beløb der blev trukket på din konto, i danske kr:',x.dkk);if(v==null)return;const n=Number(String(v).replace(',','.'));if(n>=0){x.dkk=Math.round(n);x.bank=true;save();invRender()}return}
   if(b=g('[data-fno]')){e.stopPropagation();setSt(b.dataset.fno,'afvist');return}
   if(b=g('[data-fyes]')){e.stopPropagation();setSt(b.dataset.fyes,'ny');return}
   if(b=g('[data-fbought]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbought);setSt(b.dataset.fbought,'købt');if(f?.card_id){invModal('hold',f.card_id);setTimeout(()=>{const i=$('#if_buy');if(i)i.value=Math.round(f.price)},50)}return}
@@ -1503,7 +1510,8 @@ const varTag=x=>x?.v&&!isSpecial(x.id)&&x.v!=='normal'?`<span class="tg vtag">${
 
 function priceOf(d,ed1){
   const cm=d?.pricing?.cardmarket||null,tp=d?.pricing?.tcgplayer||null;
-  const eur=cm?(cm.trend??cm.avg??cm['trend-holo']??cm['avg-holo']??cm.avg30??null):null;
+  let eur=cm?(cm.trend??cm.avg??cm['trend-holo']??cm['avg-holo']??cm.avg30??null):null;
+  if(eur!=null&&cm&&cm.low==null&&eur>15)eur=null; // ingen udbud + høj pris = typisk forkert kobling på Cardmarket
   let usd=null,usdKey='';
   if(tp){const keys=Object.keys(tp).filter(k=>tp[k]&&typeof tp[k]==='object');
     const order=ed1?keys.sort((a,b)=>(b.startsWith('1st')?1:0)-(a.startsWith('1st')?1:0)):keys.sort((a,b)=>(a.startsWith('1st')?1:0)-(b.startsWith('1st')?1:0));
