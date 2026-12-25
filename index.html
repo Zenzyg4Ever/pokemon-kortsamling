@@ -834,8 +834,9 @@ const sellS=()=>{const I=inv();I.sell=I.sell||{lots:[],rules:{}};const r=I.sell.
   if(!r.rv){if(r.bulk===20)r.bulk=10;r.rv=2}if(r.rv<4){r.ctPct=100;r.rv=4}const d={bulk:10,condMin:30,ebayMin:300,ebayX:1.5,ctPct:100,under:5,dbaMin:0};for(const k in d)if(r[k]==null)r[k]=d[k];return I.sell};
 const lotKey=l=>[l.id,l.v||'',l.cond||'NM',l.lang||'English'].join('|');
 /* priser */
-function lotEU(l){const p=DET[l.id]?.p;if(!p)return null;const e=l.v==='reverse'?(p.eurRev??null):p.eur;return e>0?e*EUR:null}
-function lotUS(l){const p=DET[l.id]?.p;if(!p)return null;const u=l.v&&p.vars?.[l.v]!=null?p.vars[l.v]:(l.v?pcVarPrice(l,l.v):null)??p.usd;return u>0?u*USD:null}
+function lotEU(l){const p=DET[l.id]?.p;if(!p)return null;if(['pokeball','masterball','1st'].includes(l.v))return null; // Cardmarket-trend skelner ikke mønstre/1st Ed. – brug variantpris
+  const e=l.v==='reverse'?(p.eurRev??null):p.eur;return e>0?e*EUR:null}
+function lotUS(l){const p=DET[l.id]?.p;if(!p)return null;const u=l.v&&p.vars?.[l.v]!=null?p.vars[l.v]:(l.v?pcVarPrice(l,l.v):null)??(['pokeball','masterball','1st'].includes(l.v)?null:p.usd);return u>0?u*USD:null}
 function lotRef(l){const e=lotEU(l);if(e!=null)return e*condF(l.cond);const u=lotUS(l);return u!=null?u*condF(l.cond)*0.8:null}
 function lotPrice(l){if(l.pm!=null)return l.pm;const r=lotRef(l);if(r==null)return null;const R=sellS().rules;
   const p=r*(1-R.under/100);return l.ch==='bulk'?p:Math.max(0.02*EUR,p)}
@@ -1242,7 +1243,7 @@ function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(row.fv!=null)j={...j,
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
   (async()=>{try{const j=await scanPost({img:row.big});scanApply(row,j);if(row.st!=='err')delete row.big}catch(e){row.st='err';row.why='netværksfejl – tryk Prøv igen'}SCAN.busy--;
     if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row)}else if(row.st==='bad'||row.st==='err')scanBeep('bad');scanSave();scanList();scanPump()})()}}
-const VOPT=v=>['','holo','reverse'].map(x=>`<option value="${x}" ${(v||'')===x?'selected':''}>${x===''?'normal':x}</option>`).join('');
+const VOPT=v=>['','holo','reverse','pokeball','masterball','1st'].map(x=>`<option value="${x}" ${(v||'')===x?'selected':''}>${x===''?'normal':VARL[x]||x}</option>`).join('');
 const COPT=c=>['NM','EX','GD','LP','PL','PO'].map(x=>`<option value="${x}" ${c===x?'selected':''}>${x} · ${COND_CT[x]}</option>`).join('');
 function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${scanIn(r)?'<span class="mut">[importeret]</span> ':''}<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
   :r.st==='wait'||r.st==='run'?'<span class="mut">⏳ aflæser …</span>':r.st==='energy'?`<span class="mut">⚡ ${esc(r.why)} – tælles ikke med</span>`:`<span class="bad">⚠︎ ${esc(r.why||'ikke genkendt')}</span>${r.read?.navn?` <span class="mut">(læst: ${esc(r.read.navn)} ${esc(r.read.nummer||'')})</span>`:''}`;
@@ -1258,7 +1259,7 @@ function scanList(){const l=$('#scanov .scl');if(!l)return;const ok=scanOK().len
   const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=ok?`Importér ${ok} nye kort`:'Importér';const im=SCAN.rows.filter(scanIn).length;if(im)$('#scanov .scn').innerHTML+=`<b>${im} importeret</b>`}
 async function scanOpen(){try{if(navigator.audioSession)navigator.audioSession.type='playback';SC_AC=SC_AC||new (window.AudioContext||window.webkitAudioContext)();SC_AC.resume()}catch(e){}await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=false;SCAN.prev=SCAN.last=null;SCAN.moved=true;
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML=`<div class="scv"><video playsinline muted autoplay></video><div class="scg"></div><div class="scs"><b class="scst">Starter kamera …</b><span class="scn" style="display:contents"></span></div></div>
-  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><select data-scforce title="Variant for hele bunken"><option value="">Variant: automatisk</option><option value="normal">Hele bunken: normal</option><option value="holo">Hele bunken: holo</option><option value="reverse">Hele bunken: reverse</option></select><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
+  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><select data-scforce title="Variant for hele bunken"><option value="">Variant: automatisk</option><option value="normal">Hele bunken: normal</option><option value="holo">Hele bunken: holo</option><option value="reverse">Hele bunken: reverse</option><option value="pokeball">Hele bunken: Poké Ball</option><option value="masterball">Hele bunken: Master Ball</option><option value="1st">Hele bunken: 1st Edition</option></select><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
   document.body.appendChild(ov);try{SCAN.force=localStorage.getItem('scanForce')||''}catch(e){SCAN.force=''}const fs=ov.querySelector('[data-scforce]');if(fs)fs.value=SCAN.force;scanList();
   try{SCAN.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});const v=$('#scanov video');v.srcObject=SCAN.stream;await v.play().catch(()=>{});
     v.addEventListener('loadedmetadata',scanPlaceGuide);setTimeout(scanPlaceGuide,600);addEventListener('resize',scanPlaceGuide);SCAN.timer=setInterval(scanTick,120);
