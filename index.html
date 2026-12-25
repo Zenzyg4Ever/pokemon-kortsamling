@@ -1232,11 +1232,11 @@ function scanTick(){if(!SCAN.open)return;scanWake();if(SCAN.paused)return;const 
 function scanShoot(same){const v=$('#scanov video'),g=scanGuide();if(!g)return;const m=0.06,x=Math.max(0,g.x-g.w*m),y=Math.max(0,g.y-g.h*m),w=Math.min(g.vw-x,g.w*(1+2*m)),h=Math.min(g.vh-y,g.h*(1+2*m));
   const k=Math.min(1,1500/h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);const big=c.toDataURL('image/jpeg',0.86);
   const t=document.createElement('canvas');t.height=150;t.width=Math.round(150*c.width/c.height);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
-  const row={k:'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.toDataURL('image/jpeg',0.6),big,st:'wait',at:Date.now(),dup:!!same};SCAN.rows.unshift(row);
+  const row={k:'S'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.toDataURL('image/jpeg',0.6),big,st:'wait',at:Date.now(),dup:!!same,...(SCAN.force?{fv:SCAN.force}:{})};SCAN.rows.unshift(row);
   const el=$('#scanov .scg');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350)}try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}scanBeep('shot');
   scanSave();scanPump();scanList()}
 async function scanPost(body){const r=await fetch(FN_CSCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,...body})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}))}
-function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(j.ok){row.st='ok';row.r={id:j.id,n:j.n,no:j.no,set:j.set,setId:j.setId,img:j.img,dex:j.dex,cat:j.cat};row.how=j.how;row.v=row.v??j.v??'';row.cond=row.cond||j.cond||'NM';row.lang=row.lang||j.lang||'en';row.alts=j.alts||[];row.read=j.read;row.why=''}
+function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(row.fv!=null)j={...j,v:row.fv==='normal'?'':row.fv};if(j.ok){row.st='ok';row.r={id:j.id,n:j.n,no:j.no,set:j.set,setId:j.setId,img:j.img,dex:j.dex,cat:j.cat};row.how=j.how;row.v=row.fv!=null?(row.fv==='normal'?'':row.fv):(row.v??j.v??'');row.cond=row.cond||j.cond||'NM';row.lang=row.lang||j.lang||'en';row.alts=j.alts||[];row.read=j.read;row.why=''}
   else if(j.none){row.st='none'}else if(j.energy){row.st='energy';row.why=j.n||'basis-energi'}
   else{row.st=j.error?'err':'bad';row.why=j.why||j.error||'ikke genkendt';row.alts=j.alts||row.alts||[];row.read=j.read||row.read;if(j.v!=null&&row.v==null)row.v=j.v;if(j.cond&&!row.cond)row.cond=j.cond;if(j.lang&&!row.lang)row.lang=j.lang}}
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
@@ -1258,8 +1258,8 @@ function scanList(){const l=$('#scanov .scl');if(!l)return;const ok=scanOK().len
   const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=ok?`Importér ${ok} nye kort`:'Importér';const im=SCAN.rows.filter(scanIn).length;if(im)$('#scanov .scn').innerHTML+=`<b>${im} importeret</b>`}
 async function scanOpen(){try{if(navigator.audioSession)navigator.audioSession.type='playback';SC_AC=SC_AC||new (window.AudioContext||window.webkitAudioContext)();SC_AC.resume()}catch(e){}await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=false;SCAN.prev=SCAN.last=null;SCAN.moved=true;
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML=`<div class="scv"><video playsinline muted autoplay></video><div class="scg"></div><div class="scs"><b class="scst">Starter kamera …</b><span class="scn" style="display:contents"></span></div></div>
-  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
-  document.body.appendChild(ov);scanList();
+  <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><select data-scforce title="Variant for hele bunken"><option value="">Variant: automatisk</option><option value="normal">Hele bunken: normal</option><option value="holo">Hele bunken: holo</option><option value="reverse">Hele bunken: reverse</option></select><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
+  document.body.appendChild(ov);try{SCAN.force=localStorage.getItem('scanForce')||''}catch(e){SCAN.force=''}const fs=ov.querySelector('[data-scforce]');if(fs)fs.value=SCAN.force;scanList();
   try{SCAN.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});const v=$('#scanov video');v.srcObject=SCAN.stream;await v.play().catch(()=>{});
     v.addEventListener('loadedmetadata',scanPlaceGuide);setTimeout(scanPlaceGuide,600);addEventListener('resize',scanPlaceGuide);SCAN.timer=setInterval(scanTick,120);
     try{const tr=SCAN.stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};if(cap.focusMode?.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
@@ -1291,8 +1291,11 @@ document.addEventListener('click',async e=>{const t=e.target;if(t.closest('[data
   if(t.closest('[data-scfind]')){const v=k=>(rowEl.querySelector(k)?.value||'').trim(),navn=v('[data-scqn]'),saet=v('[data-scqs]'),nummer=v('[data-scqno]');if(!navn&&!saet&&!nummer)return;
     t.closest('button').textContent='Søger …';const j=await scanPost({action:'search',navn,saet,nummer});row.sres=j.res||[];SCAN.fix=row.k;scanSave();return scanList()}
 },true);
+document.addEventListener('change',e=>{const t=e.target;if(t.matches?.('#scanov [data-scforce]')){SCAN.force=t.value;try{localStorage.setItem('scanForce',SCAN.force)}catch(_){}
+    const rest=SCAN.rows.filter(r=>!scanIn(r)&&r.st!=='energy');if(SCAN.force&&rest.length&&confirm(`Sæt også variant "${SCAN.force}" på de ${rest.length} kort i listen, som ikke er importeret endnu?`)){rest.forEach(r=>{r.fv=SCAN.force;r.v=SCAN.force==='normal'?'':SCAN.force});scanSave()}
+    const st=$('#scanov .scst');if(st)st.textContent=SCAN.force?`Alle nye kort sættes til ${SCAN.force}`:'Variant aflæses automatisk';scanList();scanWake();}},true);
 document.addEventListener('change',e=>{const t=e.target,rowEl=t.closest?.('#scanov [data-sk]');if(!rowEl)return;const row=SCAN.rows.find(r=>r.k===rowEl.dataset.sk);if(!row)return;
-  if(t.matches('[data-scv]'))row.v=t.value;if(t.matches('[data-scc]'))row.cond=t.value;scanSave()},true);
+  if(t.matches('[data-scv]')){row.v=t.value;row.fv=t.value||'normal'}if(t.matches('[data-scc]'))row.cond=t.value;scanSave()},true);
 
 let FADD_MSG='',FUND_FOCUS=null,FUND_Q='',FUND_SRC='',FUND_V='',FUND_SORT=(()=>{try{return localStorage.getItem('fundSort')||'rec'}catch(e){return'rec'}})(),FUND_OPEN={},FUND_ALLOPEN=false,FUND_QT=null;
 let SELL_FIX=null;
