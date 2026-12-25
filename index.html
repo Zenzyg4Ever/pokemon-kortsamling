@@ -1198,7 +1198,15 @@ function scanPlaceGuide(){const v=$('#scanov video'),g=scanGuide(),el=$('#scanov
 const scSmall=document.createElement('canvas');scSmall.width=48;scSmall.height=64;
 function scanFrame(){const v=$('#scanov video'),g=scanGuide();if(!g)return null;const c=scSmall.getContext('2d',{willReadFrequently:true});c.drawImage(v,g.x,g.y,g.w,g.h,0,0,48,64);const d=c.getImageData(0,0,48,64).data,a=new Uint8Array(48*64);for(let i=0;i<a.length;i++)a[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return a}
 const scDiff=(a,b)=>{if(!a||!b)return 255;let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
-function scanTick(){if(!SCAN.open||SCAN.paused)return;const f=scanFrame();if(!f)return;const d=scDiff(f,SCAN.prev);SCAN.prev=f;SCAN.diff=d;
+async function scanCam(){try{SCAN.stream?.getTracks().forEach(t=>t.stop())}catch(e){}
+  SCAN.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});const v=$('#scanov video');if(v){v.srcObject=SCAN.stream;await v.play().catch(()=>{})}
+  try{const tr=SCAN.stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};if(cap.focusMode?.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]});if(SCAN.torch)await tr.applyConstraints({advanced:[{torch:true}]})}catch(e){}
+  SCAN.prev=null;SCAN.moved=true;setTimeout(scanPlaceGuide,400)}
+let SC_WD=0;
+function scanWake(){const v=$('#scanov video');if(!v||!SCAN.open)return;const tr=SCAN.stream?.getVideoTracks?.()[0];
+  if(!tr||tr.readyState==='ended'||tr.muted&&Date.now()-SC_WD>4000){SC_WD=Date.now();scanCam().catch(()=>{});return}
+  if(v.paused||v.ended)v.play().catch(()=>{})}
+function scanTick(){if(!SCAN.open)return;scanWake();if(SCAN.paused)return;const f=scanFrame();if(!f)return;const d=scDiff(f,SCAN.prev);SCAN.prev=f;SCAN.diff=d;
   if(SCAN.moved)SCAN.maxD=Math.max(SCAN.maxD||0,scDiff(f,SCAN.last));
   if(d>SC_MOVE){SCAN.moved=true;SCAN.still=0}else if(d<SC_STILL){SCAN.still++}else SCAN.still=0;
   if(SCAN.moved&&SCAN.still>=SC_STILLN){SCAN.moved=false;SCAN.still=0;const same=scDiff(f,SCAN.last)<=SC_SAME;if(!same||(SCAN.maxD||0)>14){SCAN.last=f;scanShoot(same)}SCAN.maxD=0}
@@ -1238,6 +1246,7 @@ async function scanOpen(){try{if(navigator.audioSession)navigator.audioSession.t
     try{const tr=SCAN.stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};if(cap.focusMode?.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   }catch(e){$('#scanov .scst').textContent='Kameraet kunne ikke startes: '+(e.message||e)+' – tillad kamera for siden'}
   scanPump()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SCAN.open)setTimeout(scanWake,300)});
 function scanClose(){SCAN.open=false;clearInterval(SCAN.timer);try{SCAN.stream?.getTracks().forEach(t=>t.stop())}catch(e){}SCAN.stream=null;removeEventListener('resize',scanPlaceGuide);$('#scanov')?.remove();invRender()}
 async function scanImport(){const ok=scanOK();if(!ok.length){alert('Ingen nye genkendte kort at importere.');return}
   if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst – de kommer med ved næste import. Importér de ${ok.length} færdige nu?`))return;
@@ -1250,11 +1259,11 @@ document.addEventListener('click',async e=>{const t=e.target;if(t.closest('[data
   if(!t.closest('#scanov'))return;e.stopPropagation();const rowEl=t.closest('[data-sk]'),row=rowEl&&SCAN.rows.find(r=>r.k===rowEl.dataset.sk);
   if(t.closest('[data-scclose]'))return scanClose();
   if(t.closest('[data-scshot]')){SCAN.last=scanFrame();return scanShoot()}
-  if(t.closest('[data-scpause]')){SCAN.paused=!SCAN.paused;t.closest('button').textContent=SCAN.paused?'▶︎ Fortsæt':'⏸ Pause';$('#scanov .scst').textContent=SCAN.paused?'På pause':'Klar';return}
+  if(t.closest('[data-scpause]')){SCAN.paused=!SCAN.paused;if(!SCAN.paused){SCAN.prev=null;SCAN.moved=true;scanWake()}t.closest('button').textContent=SCAN.paused?'▶︎ Fortsæt':'⏸ Pause';$('#scanov .scst').textContent=SCAN.paused?'På pause':'Klar';return}
   if(t.closest('[data-sctorch]')){try{const tr=SCAN.stream.getVideoTracks()[0];SCAN.torch=!SCAN.torch;await tr.applyConstraints({advanced:[{torch:SCAN.torch}]})}catch(err){alert('Lys understøttes ikke af denne browser/telefon')}return}
-  if(t.closest('[data-scimp]'))return scanImport();
+  if(t.closest('[data-scimp]')){await scanImport();scanWake();return}
   if(t.closest('[data-scsound]')){SCAN.sound=SCAN.sound===false;t.closest('button').textContent=SCAN.sound===false?'🔇 Lyd fra':'🔊 Lyd';if(SCAN.sound!==false){SC_AC?.resume();scanBeep('ok')}return}
-  if(t.closest('[data-scclear]')){if(confirm(SCAN.rows.some(r=>!scanIn(r)&&r.st==='ok')?'Der er scannede kort, som ikke er importeret. Slette hele scanningen alligevel?':'Rydde listen i scanneren? (importerede kort bliver i salgslisten)')){SCAN.rows=[];scanSave();scanList()}return}
+  if(t.closest('[data-scclear]')){const cf=confirm(SCAN.rows.some(r=>!scanIn(r)&&r.st==='ok')?'Der er scannede kort, som ikke er importeret. Slette hele scanningen alligevel?':'Rydde listen i scanneren? (importerede kort bliver i salgslisten)');if(cf){SCAN.rows=[];SCAN.last=null;scanSave();scanList()}scanWake();return}
   if(!row)return;
   if(t.closest('[data-scdel]')){SCAN.rows=SCAN.rows.filter(r=>r!==row);scanSave();return scanList()}
   if(t.closest('[data-scfix]')){SCAN.fix=SCAN.fix===row.k?null:row.k;return scanList()}
