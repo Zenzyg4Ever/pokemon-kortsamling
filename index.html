@@ -1243,7 +1243,7 @@ function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(row.fv!=null)j={...j,
 async function scanRetry(auto){const rows=scanBad().filter(r=>!scanIn(r)&&(!auto||r.rt!==2));if(!rows.length){if(!auto)alert('Ingen ikke-fundne kort at prøve igen');return}
   rows.forEach(r=>r.rt=2);let n=0;const st=$('#scanov .scst');const q=rows.slice();
   const one=async()=>{for(let r;(r=q.shift());){if(r.big){r.st='wait';continue}const k=r.read||{};if(!k.navn&&!k.nummer)continue;
-    r.st='run';scanList();try{const j=await scanPost({action:'text',navn:k.navn||'',nummer:k.nummer||'',saetkode:k.saetkode||'',v:r.fv&&r.fv!=='normal'?r.fv:(r.v||'normal'),cond:r.cond||'NM',lang:r.lang||'en'});const was=r.read;scanApply(r,j);r.read=r.read||was;if(r.st==='ok')n++}catch(e){r.st='bad'}
+    r.st='run';scanList();try{const j=await scanPost({action:'text',navn:k.navn||'',nummer:k.nummer||'',saetkode:k.saetkode||'',aera:k.aera||'',v:r.fv&&r.fv!=='normal'?r.fv:(r.v||'normal'),cond:r.cond||'NM',lang:r.lang||'en'});const was=r.read;scanApply(r,j);r.read=r.read||was;if(r.st==='ok')n++}catch(e){r.st='bad'}
     if(st)st.textContent=`Prøver ikke-fundne igen … ${n} fundet`;scanSave();scanList()}};
   await Promise.all([one(),one(),one()]);scanPump();scanSave();scanList();if(st)st.textContent=`${n} af ${rows.length} ikke-fundne kort fundet nu`+(scanBad().length?' – resten kan rettes med "Forkert?"':'')}
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
