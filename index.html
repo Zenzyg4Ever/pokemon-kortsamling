@@ -832,13 +832,13 @@ Skriv aldrig til sælgere, byd aldrig og køb aldrig noget. Send højst 10 fund 
   const VC={'Tjekkes':'#7b4fc9','Køb':'#1f9d55','Byd':'#e0a100','Spring over':'#888','Tjek selv':'#3b6fd8','Ikke relevant':'#aaa','Fejl':'#d7263d'};
   h+=fl.slice(0,150).map(f=>{const deal=f.kind==='enkeltkort';const c=f.card_id?invCard(f.card_id):null;const ai=f.data?.ai,open=FUND_ALLOPEN?!FUND_OPEN[f.id+'_c']:(FUND_OPEN[f.id]||f.id===FUND_FOCUS);
     if(!open)return`<div class="irow" data-fopen="${esc(f.id)}" style="cursor:pointer;padding:6px 0;align-items:center"><div class="iimg" style="width:44px">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="">`:''}</div>
-      <div class="imid"><b>${esc(f.title||'')}</b> <span class="mut">${esc(f.source)} · ${ago(f.created)}${f.data?.ends?' · slutter '+esc(f.data.ends):''}</span><div>${ai?.verdict?`<span class="ichip" style="background:${VC[ai.verdict]||'#888'}">${esc(ai.verdict)}</span>`:'<span class="mut">ikke vurderet</span>'}${ai&&ai.value!=null?` <span class="iwhy">værdi ca. ${kr(ai.value)}${ai.maxBid?' · max '+kr(ai.maxBid):''}</span>`:''}${f.data?.my?.st?` <span class="ichip" style="background:${MYST[f.data.my.st]?.[1]||'#888'}">${MYST[f.data.my.st]?.[0]||''}</span>`:''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}</div></div>
+      <div class="imid"><b>${esc(f.title||'')}</b> <span class="mut">${esc(f.source)} · ${ago(f.created)}${f.data?.ends?' · slutter '+esc(f.data.ends):''}</span><div>${ai?.verdict?`<span class="ichip" style="background:${VC[ai.verdict]||'#888'}">${esc(ai.verdict)}</span>`:'<span class="mut">ikke vurderet</span>'}${ai&&ai.value!=null?` <span class="iwhy">værdi ca. ${kr(ai.value)}${ai.maxBid?' · max '+kr(ai.maxBid):''}</span>`:''}${f.data?.my?.st?` <span class="ichip" style="background:${MYST[f.data.my.st]?.[1]||'#888'}">${MYST[f.data.my.st]?.[0]||''}</span>`:''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}${recvI()[f.id]?'<span class="ichip" style="background:#1f9d55">📦 Modtaget</span>':isBuy(f)?'<span class="ichip" style="background:#e0a100">Ikke modtaget</span>':''}</div></div>
       <div class="iright"><b>${f.price!=null?kr(Number(f.price)):'–'}</b><div class="mut" style="font-size:12px">▾</div></div></div>`;
     return`<div class="irow"><div class="iimg">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="">`:''}</div>
     <div class="imid"><b>${esc(f.title||'')}</b> <span class="mut">${esc(f.source)}${f.data?.place?' · '+esc(f.data.place):''} · ${ago(f.created)}${f.keyword?' · "'+esc(f.keyword)+'"':''}</span>
     <div>${deal?`<span class="ichip" style="background:#1f9d55">${Math.round(f.discount*100)} % under EU-pris</span><span class="iwhy">EU-pris ca. ${kr(f.market)}</span>`:''}${f.notified?'<span class="iwhy">🔔 push sendt</span>':''}${f.status==='købt'?'<span class="ichip" style="background:#7a3cc4">Købt</span>':''}</div>${aiBlock(f)}
-    <div class="iacts"><button class="sm" data-fopen="${esc(f.id)}">▴ Fold sammen</button><a class="btnl" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.kind==='annonce'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button><button class="sm" data-feval="${esc(f.id)}">${FUND_EV[f.id]?'Vurderer …':f.data?.ai?'↻ Vurdér igen':'🔎 Vurdér'}</button><label class="sm btnl" style="cursor:pointer">${FUND_EV[f.id]==='upl'?'Scanner billeder …':'📷 Upload billeder'}<input type="file" accept="image/*" multiple hidden data-fupl="${esc(f.id)}"></label>`:''}<button class="sm" data-myopen="${esc(f.id)}">${f.data?.my?'Opdatér bud':'Registrér bud'}</button>${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Drop</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}</div>
-    ${myBlock(f)}${FUND_BID[f.id]!=null?`<div class="fbid"><label>Bud <input type="number" data-fbidv="${esc(f.id)}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="sm" data-fcopy="${esc(bidText(f))}">Kopiér besked</button><span class="mut">Indsæt beskeden i DBA-chatten og send den selv.</span></div>`:''}</div>
+    <div class="iacts"><button class="sm" data-fopen="${esc(f.id)}">▴ Fold sammen</button><a class="btnl" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.kind==='annonce'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button><button class="sm" data-feval="${esc(f.id)}">${FUND_EV[f.id]?'Vurderer …':f.data?.ai?'↻ Vurdér igen':'🔎 Vurdér'}</button><label class="sm btnl" style="cursor:pointer">${FUND_EV[f.id]==='upl'?'Scanner billeder …':'📷 Upload billeder'}<input type="file" accept="image/*" multiple hidden data-fupl="${esc(f.id)}"></label>`:''}${isBuy(f)?`<button class="sm" data-recv="${esc(f.id)}" style="background:#7a3cc4;color:#fff">📦 ${recvI()[f.id]?'Scan flere kort fra pakken':'Modtaget – scan kort'}</button>`:''}<button class="sm" data-myopen="${esc(f.id)}">${f.data?.my?'Opdatér bud':'Registrér bud'}</button>${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Drop</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}</div>
+    ${myBlock(f)}${recvBlock(f)}${FUND_BID[f.id]!=null?`<div class="fbid"><label>Bud <input type="number" data-fbidv="${esc(f.id)}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="sm" data-fcopy="${esc(bidText(f))}">Kopiér besked</button><span class="mut">Indsæt beskeden i DBA-chatten og send den selv.</span></div>`:''}</div>
     <div class="iright"><b>${f.price!=null?kr(Number(f.price)):'–'}</b></div></div>`}).join('')||'<p class="mut">Ingen fund her endnu.</p>';
   return h}
 async function fundRefresh(){await fundLoad();invRender()}
@@ -1433,7 +1433,7 @@ function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${scanIn(r)?'<span
 function scanList(){const l=$('#scanov .scl');if(!l)return;const ok=scanOK().length,bad=scanBad().length,w=scanWait().length,en=SCAN.rows.filter(r=>r.st==='energy').length;
   $('#scanov .scn').innerHTML=`<b>${ok} nye</b>${w?`<b>⏳ ${w}</b>`:''}${bad?`<b class="bad">⚠︎ ${bad}</b>`:''}${en?`<b>⚡ ${en}</b>`:''}<b>≈ ${kr(scanCost())}</b>`;
   l.innerHTML=SCAN.rows.length?SCAN.rows.slice(0,150).map(scanRowHTML).join('')+(SCAN.rows.length>150?`<p class="mut">+ ${SCAN.rows.length-150} ældre kort</p>`:''):'<p class="mut">Læg det første kort i den gule ramme. Scanneren tager selv billedet, når kortet ligger stille. Læg næste kort oven på det forrige.</p>';
-  const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=ok?`Importér ${ok} nye kort`:'Importér';const im=SCAN.rows.filter(scanIn).length;if(im)$('#scanov .scn').innerHTML+=`<b>${im} importeret</b>`}
+  const ib=$('#scanov [data-scimp]');if(ib)ib.textContent=SCAN.recv?`📦 Sortér ${scanOK().filter(r=>(r.at||0)>=SCAN.recv.start).length} kort`:ok?`Importér ${ok} nye kort`:'Importér';if(SCAN.recv&&!$('#scanov .screcv')){const d=document.createElement('div');d.className='screcv';d.style.cssText='padding:6px 10px;background:#7a3cc4;color:#fff;font-weight:600';d.textContent='📦 Modtager: '+SCAN.recv.title+' – scan alle kortene, tryk så Sortér';l.parentNode.insertBefore(d,l)}const im=SCAN.rows.filter(scanIn).length;if(im)$('#scanov .scn').innerHTML+=`<b>${im} importeret</b>`}
 async function scanOpen(){try{if(navigator.audioSession)navigator.audioSession.type='playback';SC_AC=SC_AC||new (window.AudioContext||window.webkitAudioContext)();SC_AC.resume()}catch(e){}await scanLoad();scanCSS();SCAN.open=true;SCAN.paused=false;SCAN.prev=SCAN.last=null;SCAN.moved=true;
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML=`<div class="scv"><video playsinline muted autoplay></video><div class="scg"></div><div class="scs"><b class="scst">Starter kamera …</b><span class="scn" style="display:contents"></span></div></div>
   <div class="scb"><button data-scshot>📸 Tag billede</button><button data-scpause>⏸ Pause</button><button data-sctorch>🔦 Lys</button><button class="pri" data-scimp>Importér</button><select data-scforce title="Variant for hele bunken"><option value="">Variant: automatisk</option><option value="normal">Hele bunken: normal</option><option value="holo">Hele bunken: holo</option><option value="reverse">Hele bunken: reverse</option><option value="pokeball">Hele bunken: Poké Ball</option><option value="masterball">Hele bunken: Master Ball</option><option value="1st">Hele bunken: 1st Edition</option></select><button data-scretryall>🔁 Prøv ikke-fundne igen</button><button data-scsound>🔊 Lyd</button><button data-scclear>Ryd</button><button data-scclose>✕ Luk</button></div><div class="scl"></div>`;
@@ -1458,7 +1458,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(t.closest('[data
   if(t.closest('[data-scshot]')){SCAN.last=scanFrame();return scanShoot()}
   if(t.closest('[data-scpause]')){SCAN.paused=!SCAN.paused;if(!SCAN.paused){SCAN.prev=null;SCAN.moved=true;scanWake()}t.closest('button').textContent=SCAN.paused?'▶︎ Fortsæt':'⏸ Pause';$('#scanov .scst').textContent=SCAN.paused?'På pause':'Klar';return}
   if(t.closest('[data-sctorch]')){try{const tr=SCAN.stream.getVideoTracks()[0];SCAN.torch=!SCAN.torch;await tr.applyConstraints({advanced:[{torch:SCAN.torch}]})}catch(err){alert('Lys understøttes ikke af denne browser/telefon')}return}
-  if(t.closest('[data-scimp]')){await scanImport();scanWake();return}
+  if(t.closest('[data-scimp]')){if(SCAN.recv){await recvReview();return}await scanImport();scanWake();return}
   if(t.closest('[data-scretryall]'))return scanRetry(false);
   if(t.closest('[data-scsound]')){SCAN.sound=SCAN.sound===false;t.closest('button').textContent=SCAN.sound===false?'🔇 Lyd fra':'🔊 Lyd';if(SCAN.sound!==false){SC_AC?.resume();scanBeep('ok')}return}
   if(t.closest('[data-scclear]')){const cf=confirm(SCAN.rows.some(r=>!scanIn(r)&&r.st==='ok')?'Der er scannede kort, som ikke er importeret. Slette hele scanningen alligevel?':'Rydde listen i scanneren? (importerede kort bliver i salgslisten)');if(cf){SCAN.rows=[];SCAN.last=null;scanSave();scanList()}scanWake();return}
@@ -1475,6 +1475,84 @@ document.addEventListener('change',e=>{const t=e.target;if(t.matches?.('#scanov 
     const st=$('#scanov .scst');if(st)st.textContent=SCAN.force?`Alle nye kort sættes til ${SCAN.force}`:'Variant aflæses automatisk';scanList();scanWake();}},true);
 document.addEventListener('change',e=>{const t=e.target,rowEl=t.closest?.('#scanov [data-sk]');if(!rowEl)return;const row=SCAN.rows.find(r=>r.k===rowEl.dataset.sk);if(!row)return;
   if(t.matches('[data-scv]')){row.v=t.value;row.fv=t.value||'normal'}if(t.matches('[data-scc]'))row.cond=t.value;scanSave();if(row.st==='ok'&&row.r?.id){const ls=sellS().lots.filter(l=>l.id===row.r.id&&l.so===row.at&&l.st!=='solgt');if(ls.length){ls.forEach(l=>{if(t.matches('[data-scv]'))l.v=row.v||'';if(t.matches('[data-scc]'))l.cond=row.cond});save();invRender()}}},true);
+
+/* ---- Modtagelse af købte lots: sortér kort til mappen eller til salg ---- */
+let RECV=null;
+const recvI=()=>{const I=inv();I.recv=I.recv||{};return I.recv};
+function recvRank(id,dex){const c=famCands(dex).find(o=>o.x.id===id);return c?{s:c.who.size*10+c.w,who:[...c.who]}:{s:0,who:[]}}
+const recvWho=w=>w.length?'på '+w.map(k=>PEOPLE[k]+'s').join(' og ')+' ønskeliste':'ikke på nogen ønskeliste';
+function recvMV(o){const l={id:o.id,v:o.v||'',cond:o.cond||'NM'};const r=lotRef(l);if(r!=null)return r;const p=store.items[o.id]?.p||DET[o.id]?.p;return krOf(p)}
+function recvCost(fid){const b=(inv().lotBuys||[]).find(x=>x.fid===fid);return b?b.dkk:null}
+function recvDecide(){const R=RECV,bd=binderData().slot,by={};
+  R.rows.forEach(x=>{x.mv=recvMV(x);x.rk=x.dex&&x.dex<=BIN_N?recvRank(x.id,x.dex):{s:0,who:[]};if(x.dex&&x.dex<=BIN_N)(by[x.dex]=by[x.dex]||[]).push(x);else{x.to='salg';x.why='Ikke en Pokémon i mapperne (fx trainer eller energi)'}});
+  for(const d in by){const L=by[d].sort((a,b)=>b.rk.s-a.rk.s||(b.mv||0)-(a.mv||0)),cur=bd[d],best=L[0];
+    if(!cur){best.to='mappe';best.why='Ny Pokémon – mangler i mappen'+(best.rk.who.length?' · '+recvWho(best.rk.who):'');}
+    else{const cr=recvRank(cur.id,+d);best.cur={id:cur.id,n:cur.n,set:cur.set,img:cur.img,v:cur.v||'',rk:cr};
+      if(cur.id===best.id){best.to='salg';best.why='Samme kort som det, der allerede er i mappen'}
+      else if(best.rk.s>cr.s){best.to='mappe';best.why=`Bedre end kortet i mappen: det nye er ${recvWho(best.rk.who)}, det gamle er ${recvWho(cr.who)}`}
+      else{best.to='salg';best.why=`I har allerede #${d} i mappen (${cur.n} · ${cur.set||''}, ${recvWho(cr.who)})`}}
+    L.slice(1).forEach(x=>{x.to='salg';x.why=`Der kommer allerede et ${L[0].n} i mappen fra denne pakke`;x.cur=best.cur})}}
+async function recvStart(fid){const f=(INV_F||[]).find(x=>x.id===fid);await scanLoad();if(SCAN.recv?.fid!==fid)SCAN.recv={fid,title:f?.title||'Købt lot',start:Date.now()};scanOpen()}
+async function recvReview(){const R=SCAN.recv;if(!R)return;const rows=scanOK().filter(r=>(r.at||0)>=R.start);
+  if(!rows.length){alert('Ingen genkendte kort fra denne modtagelse endnu.');return}
+  if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst. Sortér de ${rows.length} færdige nu?`))return;
+  RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at}))};
+  recvDraw('Henter priser …');const ids=[...new Set(RECV.rows.map(x=>x.id))].filter(id=>!DET[id]?.p);
+  await pool(ids.filter(id=>!id.startsWith('ptcg:')),6,async id=>{try{await detail(id)}catch(e){}},()=>{});
+  recvDecide();recvDraw()}
+function recvSum(){const R=RECV,mv=x=>x.mv||0,B=R.rows.filter(x=>x.to==='mappe'),S=R.rows.filter(x=>x.to==='salg'),out=B.filter(x=>x.cur);
+  const bv=B.reduce((t,x)=>t+mv(x),0),sv=S.reduce((t,x)=>t+mv(x),0),ov=out.reduce((t,x)=>t+(recvMV(x.cur)||0),0),tot=bv+sv;
+  return{B,S,out,bv,sv,ov,saleCost:R.cost!=null&&tot>0?R.cost*sv/tot:null,binCost:R.cost!=null&&tot>0?R.cost*bv/tot:null}}
+function recvDraw(msg){let ov=$('#recvov');if(!ov){ov=document.createElement('div');ov.id='recvov';ov.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);overflow:auto;padding:16px';document.body.appendChild(ov)}
+  const R=RECV;if(msg){ov.innerHTML=`<div class="fbid" style="max-width:820px;margin:40px auto;background:var(--bg,#fff)"><b>${esc(R.title)}</b><p>${esc(msg)}</p></div>`;return}
+  const s=recvSum(),row=x=>{const ps=x.dex&&x.dex<=BIN_N?binPos(x.dex):null;
+    return`<div class="irow" style="align-items:center"><div class="iimg" style="width:56px">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="">`:''}</div>
+    <div class="imid"><b>${x.dex?'#'+x.dex+' ':''}${esc(x.n)}</b> <span class="mut">${esc(x.set||'')} ${esc(x.no||'')}${x.v?' · '+esc(VARL[x.v]||x.v):''}</span>
+      <div style="font-size:12.5px">${esc(x.why||'')}</div>
+      ${x.to==='mappe'&&ps?`<div style="font-size:12.5px;color:#1f9d55"><b>→ Mappe ${ps.m} · side ${ps.s}</b>${x.cur?` · udskifter <b>${esc(x.cur.n)}</b> (${esc(x.cur.set||'')}), som går til salg`:' · erstatter placeholderen'}</div>`:''}</div>
+    <div class="iright" style="text-align:right"><b>${x.mv!=null?kr(x.mv):'–'}</b><div class="iacts" style="justify-content:flex-end;margin-top:4px">${x.dex&&x.dex<=BIN_N?`<button class="sm" style="${x.to==='mappe'?'background:#1f9d55;color:#fff;border-color:#1f9d55':''}" data-rcto="mappe" data-rck="${x.k}">Mappe</button>`:''}<button class="sm" style="${x.to==='salg'?'background:#2a6fdb;color:#fff;border-color:#2a6fdb':''}" data-rcto="salg" data-rck="${x.k}">Salg</button></div></div></div>`};
+  ov.innerHTML=`<div class="fbid" style="max-width:860px;margin:10px auto;background:var(--bg,#fff);padding:16px;border-radius:12px">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:17px">📦 Modtag: ${esc(R.title)}</b><button class="sm" data-rcclose>✕ Luk</button></div>
+   <p class="mut" style="margin:4px 0">${R.rows.length} kort scannet. Systemet har sorteret dem – tryk Mappe/Salg for at ændre. Vælger du Mappe på en Pokémon, I allerede har, går det gamle kort til salg.</p>
+   <div class="sum" style="margin:8px 0"><div><span class="mut">Til mappen</span><b>${s.B.length} kort · ${kr(s.bv)}</b>${s.out.length?`<span class="mut">${s.out.length} gamle kort ud (${kr(s.ov)})</span>`:''}</div><div><span class="mut">Til salg</span><b>${s.S.length+s.out.length} kort · ${kr(s.sv+s.ov)}</b></div>
+   <div><span class="mut">Købspris</span>${R.cost!=null?`<b>${kr(R.cost)}</b>`:`<input data-rccost inputmode="numeric" placeholder="kr" style="width:90px">`}${s.saleCost!=null?`<span class="mut">heraf salg ${kr(s.saleCost)} · mappe ${kr(s.binCost)}</span>`:''}</div></div>
+   ${s.B.length?`<h4 style="margin:10px 0 4px">Til mappen (${s.B.length})</h4>${s.B.map(row).join('')}`:''}
+   <h4 style="margin:10px 0 4px">Til salg (${s.S.length})</h4>${s.S.map(row).join('')||'<p class="mut">Ingen</p>'}
+   <div class="iacts" style="margin-top:12px"><button class="pri" data-rcsave>Gem sortering</button><button class="sm" data-rcclose>Annullér</button></div>
+   <p class="mut">Værdier er markedspris (Cardmarket, justeret for stand). Mappens kort får markedsværdien i samlingen; købsprisen fordeles efter værdi, så du kan se om salget giver overskud.</p></div>`}
+async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+String(R.title).slice(0,40)+' · '+now.toLocaleDateString('da-DK',{day:'numeric',month:'short'});
+  if(R.cost==null){const v=Number(String($('#recvov [data-rccost]')?.value||'').replace(',','.'));if(v>0)R.cost=v}
+  const b=await scanPost({action:'backup',note:`Før modtagelse af ${R.title} ${now.toLocaleString('da-DK')}`});if(!b.ok){alert('Backup fejlede – intet er ændret: '+(b.error||''));return}
+  const binder=[],swapped=[],sale=[];
+  for(const x of s.B){const d=x.dex,cur=binderData().slot[d];
+    if(cur&&cur.id!==x.id){const o=store.items[cur.id];swapped.push({id:cur.id,n:cur.n,set:cur.set,setId:cur.setId,no:cur.no,img:cur.img,dex:d,v:cur.v||'',mv:recvMV(cur)});
+      if(o){o.own=false;delete o.trade;delete o.owner;if(!o.cat){if(store.heart?.[d]===cur.id)delete store.heart[d];delete store.items[cur.id]}}}
+    const it=store.items[x.id];if(it){it.own=true;delete it.trade}else setCat({id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:d},'have');
+    const y=store.items[x.id];if(y){if(x.v){y.v=x.v;if(x.v==='1st')y.ed1=true}y.mv=x.mv!=null?Math.round(x.mv):null;y.from='køb';y.fromF=R.fid;if(DET[x.id]?.p&&!y.p)y.p=DET[x.id].p}
+    store.binder={...(store.binder||{}),[d]:x.id};binder.push({id:x.id,n:x.n,set:x.set,dex:d,mv:x.mv,out:cur&&cur.id!==x.id?cur.id:null})}
+  const toSale=[...s.S.map(x=>({...x,file:fl,so:x.at})),...swapped.map((x,i)=>({...x,cond:'NM',lang:'English',file:fl,so:now.getTime()+i+1}))];
+  if(toSale.length)addLots(toSale.map(x=>({id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang==='en'?'English':(x.lang||'English'),qty:1,file:x.file,so:x.so})),'scan');
+  recvI()[R.fid]={date:now.toISOString().slice(0,10),title:R.title,fl,cost:R.cost??null,binder,swapped:swapped.map(x=>({id:x.id,n:x.n,set:x.set,mv:x.mv})),saleN:toSale.length,saleVal:Math.round(s.sv+s.ov),binVal:Math.round(s.bv),saleCost:s.saleCost!=null?Math.round(s.saleCost):null};
+  const ks=new Set(R.rows.map(x=>x.k));SCAN.rows=SCAN.rows.filter(r=>!ks.has(r.k));scanSave();SCAN.recv=null;save();
+  $('#recvov')?.remove();RECV=null;if(SCAN.open)scanClose();
+  await sellPrices();distribute();save();invRender();
+  alert(`Gemt ✓\n${binder.length} kort sat i mappen${swapped.length?` (${swapped.length} gamle kort udskiftet)`:''}.\n${toSale.length} kort lagt i Sælg under "${fl}".`)}
+function recvResult(fid){const r=recvI()[fid];if(!r)return null;const S=sellS(),L=S.lots.filter(l=>(l.files||[]).includes(r.fl)||locsOf(l).some(x=>x.f===r.fl));
+  let sold=0;L.forEach(l=>{if(l.st==='solgt'&&l.sold?.price)sold+=l.sold.price;else if(l.lotId){const m=S.lotsMade?.[l.lotId];if(m?.st==='solgt'&&m.sold?.eur){const n=S.lots.filter(z=>z.lotId===l.lotId).reduce((t,z)=>t+(z.qty||1),0)||1;sold+=m.sold.eur*EUR*(l.qty||1)/n}}});
+  return{...r,sold,left:L.filter(l=>l.st!=='solgt'&&!(l.lotId&&S.lotsMade?.[l.lotId]?.st==='solgt')).length}}
+function recvBlock(f){const r=recvResult(f.id);if(!r)return'';
+  return`<div class="fbid" style="margin-top:6px"><b>📦 Modtaget ${esc(r.date)}</b> · ${r.binder.length} kort til mappen (${kr(r.binVal)})${r.swapped.length?` · ${r.swapped.length} udskiftet`:''} · ${r.saleN} kort til salg (${kr(r.saleVal)})
+   <div style="font-size:12.5px;margin-top:3px">${r.saleCost!=null?`Salgsdelens andel af købsprisen: <b>${kr(r.saleCost)}</b> · `:''}solgt indtil nu: <b>${kr(r.sold)}</b>${r.saleCost!=null?` · ${r.sold>=r.saleCost?'<span style="color:#1f9d55">i overskud '+kr(r.sold-r.saleCost)+'</span>':'mangler '+kr(r.saleCost-r.sold)+' for at gå i nul'}`:''} · ${r.left} kort til salg endnu</div>
+   ${r.binder.length?`<div class="mut" style="font-size:12.5px">I mappen: ${r.binder.map(x=>'#'+x.dex+' '+esc(x.n)).join(', ')}</div>`:''}</div>`}
+document.addEventListener('click',async e=>{const t=e.target;let b;
+  if(b=t.closest('[data-recv]')){e.stopPropagation();recvStart(b.dataset.recv);return}
+  if(!t.closest('#recvov'))return;e.stopPropagation();
+  if(t.closest('[data-rcclose]')){$('#recvov')?.remove();RECV=null;return}
+  if(b=t.closest('[data-rcto]')){const x=RECV.rows.find(r=>r.k===b.dataset.rck);if(!x)return;const to=b.dataset.rcto;
+    if(to==='mappe'){RECV.rows.filter(r=>r!==x&&r.dex===x.dex&&r.to==='mappe').forEach(r=>{r.to='salg';r.why='En anden udgave er valgt til mappen'});x.to='mappe';const cur=binderData().slot[x.dex];x.cur=cur&&cur.id!==x.id?{id:cur.id,n:cur.n,set:cur.set,img:cur.img,v:cur.v||''}:null;if(!/valgt af dig/.test(x.why))x.why=(x.why?x.why+' · ':'')+'valgt af dig'}
+    else{x.to='salg'}recvDraw();return}
+  if(t.closest('[data-rcsave]')){t.closest('button').textContent='Gemmer …';await recvSave();return}},true);
+document.addEventListener('change',e=>{if(e.target.matches?.('#recvov [data-rccost]')&&RECV){const v=Number(String(e.target.value).replace(',','.'));RECV.cost=v>0?v:null;recvDraw()}},true);
 
 let FADD_MSG='',FUND_FOCUS=null,FUND_Q='',FUND_SRC='',FUND_V='',FUND_SORT=(()=>{try{return localStorage.getItem('fundSort')||'rec'}catch(e){return'rec'}})(),FUND_OPEN={},FUND_ALLOPEN=false,FUND_QT=null;
 let SELL_FIX=null;
