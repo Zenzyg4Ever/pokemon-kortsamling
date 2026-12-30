@@ -1546,10 +1546,10 @@ function sellStats(filter){const S=sellS(),L=S.lots.filter(filter||(()=>true));l
     else if(m?.st==='solgt'){const lc=lotCardsCost(S,l.lotId);sold.n+=q;sold.rev+=(m.sold?.eur||0)*EUR*q/(lc.n||1);if(l.cpu!=null)sold.cost+=l.cpu*q;else sold.miss+=q}
     else{pile.n+=q;pile.val+=(lotPrice(l)||0)*q;if(l.cpu!=null)pile.cost+=l.cpu*q;else pile.miss+=q}}
   return{pile,sold}}
-function sellStatsHTML(){const{pile,sold}=sellStats();if(!pile.n&&!sold.n)return'';const pr=sold.rev-sold.cost;
-  return`<div class="sum" style="margin:6px 0 10px"><div><span class="mut">I salgsbunken</span><b>${pile.n} kort · værdi ${kr(pile.val)}</b><span class="mut">indkøbt for ${kr(pile.cost)}${pile.miss?` · ${pile.miss} kort uden indkøbspris`:''}</span></div>
+function sellStatsHTML(){const{pile,sold}=sellStats(l=>l.origin!=='egen'),E=sellStats(l=>l.origin==='egen');if(!pile.n&&!sold.n&&!E.pile.n&&!E.sold.n)return'';const pr=sold.rev-sold.cost;
+  return`<div class="sum" style="margin:6px 0 10px"><div><span class="mut">Fra køb – i salgsbunken</span><b>${pile.n} kort · værdi ${kr(pile.val)}</b><span class="mut">indkøbt for ${kr(pile.cost)}${pile.miss?` · ${pile.miss} kort uden indkøbspris`:''}</span></div>
    <div><span class="mut">Forventet fortjeneste på bunken</span><b style="color:${pile.val-pile.cost>=0?'#1f9d55':'#d7263d'}">${kr(pile.val-pile.cost)}</b><span class="mut">salgsværdi minus indkøb</span></div>
-   <div><span class="mut">Solgt i alt</span><b>${sold.n} kort · ${kr(sold.rev)}</b><span class="mut">fortjeneste <b style="color:${pr>=0?'#1f9d55':'#d7263d'}">${kr(pr)}</b>${sold.miss?` · ${sold.miss} uden indkøbspris`:''}</span></div></div>`}
+   <div><span class="mut">Fra køb – solgt</span><b>${sold.n} kort · ${kr(sold.rev)}</b><span class="mut">fortjeneste <b style="color:${pr>=0?'#1f9d55':'#d7263d'}">${kr(pr)}</b>${sold.miss?` · ${sold.miss} uden indkøbspris`:''}</span></div>${E.pile.n||E.sold.n?`<div><span class="mut">Egen samling (pakker, mystery boxes, byt)</span><b>${E.pile.n} kort · værdi ${kr(E.pile.val)}</b><span class="mut">solgt: ${E.sold.n} kort for ${kr(E.sold.rev)} · ingen indkøbspris</span></div>`:''}</div>`}
 function recvResult(fid){const r=recvI()[fid];if(!r)return null;const S=sellS(),L=S.lots.filter(l=>(l.files||[]).includes(r.fl)||locsOf(l).some(x=>x.f===r.fl));
   let sold=0;L.forEach(l=>{if(l.st==='solgt'&&l.sold?.price)sold+=l.sold.price;else if(l.lotId){const m=S.lotsMade?.[l.lotId];if(m?.st==='solgt'&&m.sold?.eur){const n=S.lots.filter(z=>z.lotId===l.lotId).reduce((t,z)=>t+(z.qty||1),0)||1;sold+=m.sold.eur*EUR*(l.qty||1)/n}}});
   return{...r,sold,left:L.filter(l=>l.st!=='solgt'&&!(l.lotId&&S.lotsMade?.[l.lotId]?.st==='solgt')).length}}
