@@ -811,7 +811,7 @@ Skriv aldrig til sælgere, byd aldrig og køb aldrig noget. Send højst 10 fund 
   h+=`<div class="fbid" style="margin:10px 0"><b>🔗 Tilføj en annonce du selv har fundet</b> <span class="mut">DBA og Vinted vurderes automatisk. Facebook, Tradera m.fl. kan systemet ikke hente – upload så billederne bagefter med 📷</span>
     <div class="iacts" style="align-items:center"><input id="faddUrl" placeholder="Indsæt link til annoncen" style="flex:1;min-width:220px"><input id="faddPrice" placeholder="Pris (valgfri)" inputmode="numeric" style="width:110px"><button data-fadd>Tilføj og vurdér</button></div>${FADD_MSG?`<p class="mut">${FADD_MSG}</p>`:''}</div>`;
   h+=`<div class="iacts" style="margin:10px 0"><button data-fscan>${FUND_MSG||'↻ Scan nu'}</button></div>`;
-  if(!INV_F)return h+'<p class="mut">Henter fund …</p>';
+  if(!INV_F){setTimeout(fundKick,0);return h+'<p class="mut">Henter fund …</p>'}
   const isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st;
   const isMy=f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt';
   const isBuy=f=>f.status==='købt'||f.data?.my?.st==='vundet';
@@ -1210,7 +1210,7 @@ function boardHTML(items){if(!items.length)return'<p class="mut">Intet til salg 
     <div class="smeta">${it.days!=null?`${it.days===0?(it.cut?'Pris rettet i dag':'Lagt op i dag'):(it.cut?'Pris rettet for ':'Til salg i ')+it.days+' '+(it.days===1?'dag':'dage')}${old?' · <b>overvej 10–15 % lavere pris</b>':''}`:'Klar – ikke lagt op endnu'}${it.val?` · værdi ca. ${kr(it.val)}`:''}</div>
     <div class="sact">${it.pfs.map(k=>it.on[k]?`<button class="sm sold" data-${it.kind==='lot'?'lotsold':'slsold'}="${esc(it.id)}" data-pf="${k}">Solgt på ${PFN[k]}</button>`:`<button class="sm" data-${it.kind==='lot'?'lotlist':'sllist'}="${esc(it.id)}" data-pf="${k}">Lagt på ${PFN[k]}</button>`).join('')}</div></div></div>`}).join('')}</div>`}
 function homeHTML(){const B=budgetNow(),S=sellS(),items=forSale(),ym=new Date().toISOString().slice(0,7),mon=new Date().toLocaleDateString('da-DK',{month:'long'});
-  if(!INV_F&&!HOME_FL){HOME_FL=true;setTimeout(fundRefresh,0)}
+  if(!INV_F)setTimeout(fundKick,0);
   const F=INV_F||[],isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st,rec=F.filter(isRec),my=F.filter(f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt');
   const soldL=Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt'&&String(m.sold?.date||'').startsWith(ym)).map(m=>({t:m.title,d:m.sold.date,pf:m.sold.pf,v:(m.sold.eur||0)*EUR,slot:m.slotWas}));
   const soldC=(inv().sold||[]).filter(x=>String(x.sold?.date||'').startsWith(ym)).map(x=>({t:x.n+(x.set?' · '+x.set:''),d:x.sold.date,pf:x.via,v:(x.sold.price||0)*(x.qty||1)}));
@@ -1639,7 +1639,9 @@ document.addEventListener('change',e=>{if(KID)return;const t=e.target;
 
 function showInvest(){$('#main').innerHTML=invHTML();scrollTo(0,0)}
 function invRender(){if(!$('.invp'))return;const y=scrollY;$('#main').innerHTML=invHTML();scrollTo(0,y)}
-async function openInvest(){$('#main').innerHTML='<div class="list invp"><h2>Investering</h2><p class="mut">Henter priser …</p></div>';await invLoad();showInvest()}
+let FUND_LOADING=false;
+function fundKick(){if(FUND_LOADING)return;FUND_LOADING=true;fundLoad().then(()=>{FUND_LOADING=false;invRender()},()=>{FUND_LOADING=false})}
+async function openInvest(){$('#main').innerHTML='<div class="list invp"><h2>Investering</h2><p class="mut">Henter priser …</p></div>';fundKick();await invLoad();showInvest()}
 /* søg/tilføj-vindue */
 function invModal(mode,id){INV_M={mode,q:'',pick:id?cardOf(id)||invCard(id):null};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawInvModal()}
 function drawInvModal(){const M=INV_M,q=norm(M.q.trim());let body='';
