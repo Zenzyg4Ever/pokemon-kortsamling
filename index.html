@@ -778,7 +778,7 @@ function aiBlock(f){const a=f.data?.ai;if(!a)return'';const AUC=a.auction?`<div 
   ${(a.flag||[]).filter(Boolean).length?`<div style="font-size:12.5px;color:#d7263d">⚠︎ ${a.flag.map(esc).join(' · ')}</div>`:''}
   ${a.sealedNote?`<div class="mut" style="font-size:12.5px">${esc(a.sealedNote)}</div>`:''}</div>`}
 const MYST={budt:['Budt','#c8901a'],overbudt:['Overbudt','#d7263d'],afvist:['Afvist af sælger','#7a7f8c'],modbud:['Modbud','#2b6cb0'],vundet:['Vundet / købt','#1f9d55'],tabt:['Tabt','#7a7f8c'],droppet:['Droppet','#b0b4bd']};
-const MYACT=['budt','overbudt','modbud'];let FUND_MYO={};
+const MYACT=['budt','modbud'],MYLOST=['afvist','overbudt','tabt'];let FUND_MYO={};
 const MON={jan:0,feb:1,mar:2,apr:3,maj:4,jun:5,jul:6,aug:7,sep:8,okt:9,nov:10,dec:11};
 function endsAt(f){const t=String(f.data?.ends||'');const m=t.match(/(\d{1,2})\.\s*([a-zæø]{3})\w*\.?\s*(?:kl\.?)?\s*(\d{1,2})[:.](\d{2})/i);if(!m)return null;const now=new Date();let d=new Date(now.getFullYear(),MON[m[2].toLowerCase()]??0,+m[1],+m[3],+m[4]);if(d<now-180*864e5)d.setFullYear(d.getFullYear()+1);return d}
 function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!my&&!o)return'';const st=my?.st?MYST[my.st]:null,hist=my?.hist||[];
@@ -812,11 +812,13 @@ Skriv aldrig til sælgere, byd aldrig og køb aldrig noget. Send højst 10 fund 
     <div class="iacts" style="align-items:center"><input id="faddUrl" placeholder="Indsæt link til annoncen" style="flex:1;min-width:220px"><input id="faddPrice" placeholder="Pris (valgfri)" inputmode="numeric" style="width:110px"><button data-fadd>Tilføj og vurdér</button></div>${FADD_MSG?`<p class="mut">${FADD_MSG}</p>`:''}</div>`;
   h+=`<div class="iacts" style="margin:10px 0"><button data-fscan>${FUND_MSG||'↻ Scan nu'}</button></div>`;
   if(!INV_F)return h+'<p class="mut">Henter fund …</p>';
-  const isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt';
-  const isMy=f=>MYACT.includes(f.data?.my?.st);
-  const fl=INV_F.filter(f=>FUND_F==='my'?isMy(f):FUND_F==='rec'?isRec(f):FUND_F==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='buy'?f.status==='købt':f.status==='afvist');
-  const cnt=k=>INV_F.filter(f=>k==='my'?isMy(f):k==='rec'?isRec(f):k==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':k==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':k==='buy'?f.status==='købt':k==='no'?f.status==='afvist':f.status!=='afvist').length;
-  h+=`<div class="tabs">${[['my','🔨 Mine aktive bud'],['rec','⭐ Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','Annoncer'],['buy','Købt'],['no','Droppet']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  const isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st;
+  const isMy=f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt';
+  const isBuy=f=>f.status==='købt'||f.data?.my?.st==='vundet';
+  const isLost=f=>MYLOST.includes(f.data?.my?.st)&&!isBuy(f);
+  const fl=INV_F.filter(f=>FUND_F==='my'?isMy(f):FUND_F==='rec'?isRec(f):FUND_F==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='buy'?isBuy(f):FUND_F==='lost'?isLost(f):f.status==='afvist');
+  const cnt=k=>INV_F.filter(f=>k==='my'?isMy(f):k==='rec'?isRec(f):k==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':k==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':k==='buy'?isBuy(f):k==='lost'?isLost(f):k==='no'?f.status==='afvist':f.status!=='afvist').length;
+  h+=`<div class="tabs">${[['my','🔨 Mine aktive bud'],['rec','⭐ Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','Annoncer'],['buy','Købt'],['lost','Tabt'],['no','Droppet']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
   {const q=FUND_Q.trim().toLowerCase();if(q||FUND_SRC||FUND_V){const keep=fl.filter(f=>(!q||[f.title,f.source,f.keyword,f.data?.ai?.sum,f.data?.place,(f.data?.ai?.cards||[]).map(c=>c.navn).join(' ')].join(' ').toLowerCase().includes(q))&&(!FUND_SRC||f.source===FUND_SRC)&&(!FUND_V||(FUND_V==='none'?!f.data?.ai:(f.data?.ai?.verdict||'')===FUND_V)));fl.splice(0,fl.length,...keep)}}
   {const srcs=[...new Set(INV_F.map(f=>f.source).filter(Boolean))].sort();
    h+=`<div class="iacts" style="align-items:center;margin:6px 0"><input id="fq" data-fq placeholder="🔎 Søg i titel, kort, sted …" value="${esc(FUND_Q)}" style="flex:1;min-width:180px">
@@ -1209,7 +1211,7 @@ function boardHTML(items){if(!items.length)return'<p class="mut">Intet til salg 
     <div class="sact">${it.pfs.map(k=>it.on[k]?`<button class="sm sold" data-${it.kind==='lot'?'lotsold':'slsold'}="${esc(it.id)}" data-pf="${k}">Solgt på ${PFN[k]}</button>`:`<button class="sm" data-${it.kind==='lot'?'lotlist':'sllist'}="${esc(it.id)}" data-pf="${k}">Lagt på ${PFN[k]}</button>`).join('')}</div></div></div>`}).join('')}</div>`}
 function homeHTML(){const B=budgetNow(),S=sellS(),items=forSale(),ym=new Date().toISOString().slice(0,7),mon=new Date().toLocaleDateString('da-DK',{month:'long'});
   if(!INV_F&&!HOME_FL){HOME_FL=true;setTimeout(fundRefresh,0)}
-  const F=INV_F||[],isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt',rec=F.filter(isRec),my=F.filter(f=>MYACT.includes(f.data?.my?.st));
+  const F=INV_F||[],isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st,rec=F.filter(isRec),my=F.filter(f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt');
   const soldL=Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt'&&String(m.sold?.date||'').startsWith(ym)).map(m=>({t:m.title,d:m.sold.date,pf:m.sold.pf,v:(m.sold.eur||0)*EUR,slot:m.slotWas}));
   const soldC=(inv().sold||[]).filter(x=>String(x.sold?.date||'').startsWith(ym)).map(x=>({t:x.n+(x.set?' · '+x.set:''),d:x.sold.date,pf:x.via,v:(x.sold.price||0)*(x.qty||1)}));
   const sales=[...soldL,...soldC].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
