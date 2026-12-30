@@ -180,6 +180,59 @@ i.b{background:#5b8fe0}i.s{background:#2fae67}.dm{font-weight:600;margin-top:4px
 .invp .gh{margin-top:22px}.invp details.binx{margin:8px 0}
 .fadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 2px}.fadd #faddUrl{flex:1;min-width:220px}
 details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-top:3px}details.pedit[open]>summary{margin-bottom:4px}
+.invp{--sh:0 1px 2px rgb(0 0 0/.04),0 6px 24px rgb(0 0 0/.06);--r:18px;--bd:color-mix(in srgb,var(--line) 60%,transparent);max-width:1180px;margin:0 auto}
+:root[data-theme=dark] .invp,body.kid .invp{--sh:0 1px 2px rgb(0 0 0/.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .invp{--sh:0 1px 2px rgb(0 0 0/.35)}}
+.invp .lhead h2{font-size:30px;letter-spacing:-.03em;margin:0}
+.invp .itabs{display:inline-flex;gap:2px;padding:4px;margin:14px 0 18px;background:var(--line);border-radius:14px;border:0;flex-wrap:wrap}
+.invp .itabs button{border:0;background:transparent;border-radius:10px;padding:8px 16px;min-height:0;font-weight:600;font-size:14px;color:var(--mut)}
+.invp .itabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.vc{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;border:1px solid var(--bd)}
+.vc[data-gofund],.vc[data-gosell]{cursor:pointer;transition:transform .15s}.vc[data-gofund]:hover,.vc[data-gosell]:hover{transform:translateY(-2px)}
+.vl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}.vl span{text-transform:none;letter-spacing:0;font-weight:500}
+.vbento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.vhero{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--panel) 40%,color-mix(in srgb,#16a34a 9%,var(--panel)))}
+.vres{grid-column:span 2}
+.vbig{font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums}
+.vhero .vbig{font-size:60px;color:#16a34a;margin:6px 0}
+.vbar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 16px}.vbar i{display:block;height:100%;background:#16a34a;border-radius:99px}
+.vmini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.vmini span{display:block;font-size:12px;color:var(--mut)}.vmini b{font-size:17px;font-variant-numeric:tabular-nums}
+.vnum{font-size:28px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vsub{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.45}
+.vflowc{margin-bottom:14px}
+.vflow{display:grid;grid-template-columns:repeat(7,minmax(72px,1fr));overflow-x:auto}
+.vstep{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;position:relative;border-radius:12px}
+.vstep:hover{background:var(--bg)}
+.vstep:not(:last-child)::after{content:'';position:absolute;top:26px;right:-14%;width:28%;height:2px;background:var(--line)}
+.vstep b{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}.vstep span{font-size:12.5px;color:var(--mut)}
+.vgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.vchart{display:flex;gap:8px;align-items:flex-end;height:150px;padding-top:6px}
+.vcol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}.vbars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.vbars i{width:30%;max-width:18px;min-height:3px;border-radius:6px 6px 2px 2px}.vm{font-size:12px;color:var(--mut);margin-top:6px;text-transform:capitalize}
+.invp i.b{background:#93b4f5}.invp i.s{background:#16a34a}
+.vleg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:10px}.vleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.vtodo{display:flex;flex-direction:column;gap:8px}.vtodo>div{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--bg);border-left:3px solid var(--c)}
+.vtodo button{font-size:13px;padding:5px 12px;min-height:0;border-radius:9px;flex:0 0 auto}
+.vempty{color:var(--mut);margin:6px 0}
+.vlog>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.vlog>div:last-child{border:0}
+.vdot{width:8px;height:8px;border-radius:99px;flex:0 0 auto}.vt{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vt small{display:block;color:var(--mut);font-size:12px}
+.vlog b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:820px){.vbento{grid-template-columns:1fr 1fr}.vhero,.vres{grid-column:span 2;grid-row:auto}.vgrid2{grid-template-columns:1fr}.vhero .vbig{font-size:46px}.vbig{font-size:34px}}
+.invp .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:0 0 16px}
+.invp .sum>div{background:var(--panel);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bd);padding:16px 18px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden}
+.invp .sum>div::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c,transparent)}
+.invp .sum>div>.mut:first-child{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.invp .sum b{font-size:26px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.invp .gh{font-size:17px;font-weight:700;margin:26px 0 10px;letter-spacing:-.01em}
+.invp details.binx{background:var(--panel);border-radius:14px;box-shadow:var(--sh);border:1px solid var(--bd);padding:12px 16px;margin:10px 0}
+.invp details.binx>summary{font-weight:600;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}.invp details.binx>summary::-webkit-details-marker{display:none}
+.invp details.binx>summary::after{content:'›';font-size:20px;line-height:1;transform:rotate(90deg);color:var(--mut);transition:transform .15s}.invp details.binx[open]>summary::after{transform:rotate(-90deg)}
+.invp .irow{background:var(--panel);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:14px 16px;margin:0 0 10px}
+.invp .scard{border-radius:16px;box-shadow:var(--sh);border-color:var(--bd)}
+.invp .snum{background:var(--ink);color:var(--bg);border-radius:12px;font-size:18px;width:42px;height:42px}
+.invp .tabs:not(.itabs) button{border-radius:99px;min-height:0;padding:7px 14px;font-size:13.5px;font-weight:500}
+.invp .fadd{background:var(--panel);border-radius:16px;box-shadow:var(--sh);padding:10px;border:1px solid var(--bd)}.invp .fadd input,.invp .fadd button{min-height:40px}
+.invp .idisc{background:var(--bg);border:0;font-size:12.5px;color:var(--mut)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:16px 0 6px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .kpi .kl{font-size:13px;color:var(--mut)}.kpi .kv{font-size:27px;font-weight:800;line-height:1.2;margin:3px 0 2px;letter-spacing:-.01em}.kpi .ks{font-size:12.5px;color:var(--mut)}
@@ -379,7 +432,7 @@ const TYPES={Grass:'Græs',Fire:'Ild',Water:'Vand',Lightning:'Lyn',Psychic:'Psyk
 const GENS=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh'],[494,649,'Unova'],[650,721,'Kalos'],[722,809,'Alola'],[810,905,'Galar'],[906,1025,'Paldea'],[1026,1200,'Nyere']];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const kr=n=>n==null?'':(n<10?n.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(n).toLocaleString('da-DK'))+' kr';
+const kr=n=>n==null?'':(n<10&&!Number.isInteger(n)?n.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(n).toLocaleString('da-DK'))+' kr';
 const get=async p=>{const r=await fetch(p.startsWith('http')?p:API+p);if(!r.ok)throw new Error(r.status);return r.json()};
 async function pool(items,n,fn,prog){let i=0,done=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;try{await fn(items[k],k)}catch(e){}done++;prog&&prog(done,items.length)}}))}
 
@@ -843,7 +896,7 @@ Skriv aldrig til sælgere, byd aldrig og køb aldrig noget. Send højst 10 fund 
   const isLost=f=>MYLOST.includes(f.data?.my?.st)&&!isBuy(f);
   const fl=INV_F.filter(f=>FUND_F==='my'?isMy(f):FUND_F==='rec'?isRec(f):FUND_F==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='buy'?isBuy(f):FUND_F==='lost'?isLost(f):f.status==='afvist');
   const cnt=k=>INV_F.filter(f=>k==='my'?isMy(f):k==='rec'?isRec(f):k==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':k==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':k==='buy'?isBuy(f):k==='lost'?isLost(f):k==='no'?f.status==='afvist':f.status!=='afvist').length;
-  h+=`<div class="tabs">${[['my','🔨 Mine aktive bud'],['rec','⭐ Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','Annoncer'],['buy','Købt'],['lost','Tabt'],['no','Droppet']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
+  h+=`<div class="tabs">${[['my','Mine aktive bud'],['rec','Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','Annoncer'],['buy','Købt'],['lost','Tabt'],['no','Droppet']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
   {const q=FUND_Q.trim().toLowerCase();if(q||FUND_SRC||FUND_V){const keep=fl.filter(f=>(!q||[f.title,f.source,f.keyword,f.data?.ai?.sum,f.data?.place,(f.data?.ai?.cards||[]).map(c=>c.navn).join(' ')].join(' ').toLowerCase().includes(q))&&(!FUND_SRC||f.source===FUND_SRC)&&(!FUND_V||(FUND_V==='none'?!f.data?.ai:(f.data?.ai?.verdict||'')===FUND_V)));fl.splice(0,fl.length,...keep)}}
   {const srcs=[...new Set(INV_F.map(f=>f.source).filter(Boolean))].sort();
    h+=`<div class="iacts" style="align-items:center;margin:6px 0"><input id="fq" data-fq placeholder="🔎 Søg i titel, kort, sted …" value="${esc(FUND_Q)}" style="flex:1;min-width:180px">
@@ -1252,29 +1305,34 @@ function homeHTML(){const B=budgetNow(),S=sellS(),items=forSale(),ym=new Date().
   items.filter(i=>i.st==='klar').forEach(i=>T('#2a6fdb',`Plads ${i.slot}: <b>${esc(i.title)}</b> er klar, men ikke lagt op`,`<button class="sm" data-gosell>Gå til Sælg</button>`));
   items.filter(i=>i.st==='listet'&&i.pfs.some(k=>!i.on[k])).forEach(i=>T('#2a6fdb',`Plads ${i.slot}: <b>${esc(i.title)}</b> mangler på ${i.pfs.filter(k=>!i.on[k]).map(k=>PFN[k]).join(' og ')}`,`<button class="sm" data-gosell>Gå til Sælg</button>`));
   items.filter(i=>i.days!=null&&i.days>=7).forEach(i=>T('#e0a500',`Plads ${i.slot}: <b>${esc(i.title)}</b> har været til salg i ${i.days} dage – overvej at sætte prisen 10–15 % ned`));
-  if(rec.length)T('#1f9d55',`⭐ <b>${rec.length}</b> anbefalede fund venter på at blive vurderet af dig`,`<button class="sm" data-gofund="rec">Se fund</button>`);
+  if(rec.length)T('#1f9d55',`<b>${rec.length}</b> anbefalede fund venter på at blive vurderet af dig`,`<button class="sm" data-gofund="rec">Se fund</button>`);
   const chk=F.filter(f=>f.data?.ai?.verdict==='Tjekkes'&&f.status!=='afvist');if(chk.length)T('#e0a500',`<b>${chk.length}</b> fund fra Muse skal tjekkes på selve annoncen`,`<button class="sm" data-gofund="all">Se fund</button>`);
-  if(my.length)T('#7a3cc4',`🔨 Du har <b>${my.length}</b> aktive bud – hold øje med auktionerne`,`<button class="sm" data-gofund="my">Se bud</button>`);
+  if(my.length)T('#7a3cc4',`Du har <b>${my.length}</b> aktive bud – hold øje med auktionerne`,`<button class="sm" data-gofund="my">Se bud</button>`);
   const nc=S.lots.filter(l=>l.st!=='solgt'&&needChk(l)).length;if(nc)T('#e0a500',`<b>${nc}</b> kort venter på standvurdering, før de kan sættes til salg`,`<button class="sm" data-gosell="chk">Tjek stand</button>`);
-  const used=Math.max(0,Math.min(100,B.dep?Math.round((B.bought-B.sold)/B.dep*100):0));
-  let h=`<div class="dhero"><div class="dl">Tilbage at købe for i ${mon}</div><div class="dbig" style="color:${B.avail>0?'#1f9d55':'#d7263d'}">${kr(Math.round(B.avail))}</div>
-    <div class="dbar"><i style="width:${used}%"></i></div><div class="dsub">Månedligt budget ${kr(B.dep)} · købt ${kr(Math.round(B.bought))} · solgt for ${kr(Math.round(B.sold))}</div></div>`;
-  const tile=(e,l,v,sub,c,act)=>`<div class="dtile"${act?` ${act}`:''} style="--c:${c}"><div class="dl">${l}</div><div class="dv">${v}</div><div class="dsub">${sub}</div></div>`;
-  h+=`<div class="dtiles">${tile('🛒',`Købt i ${mon}`,kr(Math.round(M.b)),`${waiting.length} pakke${waiting.length===1?'':'r'} på vej`,'#2a6fdb','data-gofund="buy"')}${tile('💸',`Solgt i ${mon}`,kr(Math.round(M.so)),`${ST.sold.n} kort solgt i alt`,'#1f9d55','data-gosell')}${tile('','Resultat i alt',(profit>=0?'+':'−')+kr(Math.abs(profit)),`solgt for ${kr(Math.round(ST.sold.rev))} · købt for ${kr(allB)}${startB?` · startkøb ${kr(startB)} tæller ikke`:''}`,profit>=0?'#1f9d55':'#d7263d')}${tile('🏷️','Til salg lige nu',kr(Math.round(ST.pile.val)),`${ST.pile.n} kort på ${items.length} pladser`,'#c8901a','data-gosell')}</div>`;
-  let stepN=0;const step=(e,l,n,act)=>`<button class="dstep" ${act||''}><span class="dno">${++stepN}</span><b>${n}</b><span>${l}</span></button>`;
-  h+=`<h3 class="gh">Fra fund til salg</h3><p class="mut" style="margin:-4px 0 8px">Hvor mange kort og fund der er i hvert trin. Tryk for at se listen.</p><div class="dflow">${[
-    step('🔎','Fundet',INV_F?F.filter(f=>f.status!=='afvist').length:'…','data-gofund="all"'),step('⭐','Anbefalet',INV_F?rec.length:'…','data-gofund="rec"'),step('🔨','Vi byder',INV_F?my.length:'…','data-gofund="my"'),
-    step('🛍️','Købt',INV_F?waiting.length:'…','data-gofund="buy"'),step('📬','Pakket ud',INV_F?recvd.length:'…','data-gofund="buy"'),step('🏷️','Til salg',ST.pile.n,'data-gosell'),step('✅','Solgt',ST.sold.n,'data-gosell')].join('<span class="darr">›</span>')}</div>`;
-  const months=[...Array(6)].map((_,k)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+k);const y=d.toISOString().slice(0,7);return{y,l:d.toLocaleDateString('da-DK',{month:'short'}),...moneyMonth(y)}}),mx=Math.max(1,...months.map(m=>Math.max(m.b,m.so)));
-  h+=`<h3 class="gh">Køb og salg pr. måned</h3><div class="dchart">${months.map(m=>`<div class="dcol"><div class="dbars"><i class="b" style="height:${Math.round(m.b/mx*100)}%" title="Købt ${kr(m.b)}"></i><i class="s" style="height:${Math.round(m.so/mx*100)}%" title="Solgt ${kr(m.so)}"></i></div><div class="dm">${m.l}</div><div class="dsub">${m.b?'−'+kr(m.b):''}${m.b&&m.so?'<br>':''}${m.so?'+'+kr(m.so):''}</div></div>`).join('')}</div><div class="dleg"><span><i class="b"></i>Købt</span><span><i class="s"></i>Solgt</span></div>`;
-  h+=`<h3 class="gh">Næste skridt</h3>${todo.length?`<div class="todo">${todo.map(x=>`<div style="--c:${x.c}"><span>${x.t}</span>${x.b}</div>`).join('')}</div>`:'<p class="dok">Alt er på plads – intet at gøre lige nu.</p>'}`;
-  if(rec.length){const top=rec.slice().sort((a,b)=>(b.data?.ai?.value||0)-(a.data?.ai?.value||0)).slice(0,3);
-    h+=`<h3 class="gh">Bedste fund lige nu</h3><div class="dcards">${top.map(f=>{const ai=f.data?.ai||{};return`<div class="dcard" data-gofund="rec"><span class="ichip" style="background:${ai.verdict==='Køb'?'#1f9d55':'#c8901a'}">${esc(ai.verdict||'')}</span><b>${esc(f.title||'')}</b><div class="dsub">${esc(f.source||'')} · pris ${f.price!=null?kr(+f.price):'–'}${ai.maxBid?' · byd højst '+kr(ai.maxBid):''}</div></div>`}).join('')}</div>`}
-  const act=[];(inv().lotBuys||[]).forEach(x=>act.push({d:x.date,e:'',t:`${x.title||'lot'}`,v:-(x.dkk||0),st:isStart(x.date)}));
-  (inv().sold||[]).filter(x=>x.via!=='lot').forEach(x=>act.push({d:x.sold?.date,e:'',t:`${x.n}`,v:(x.sold?.price||0)*(x.qty||1)}));
-  Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt').forEach(m=>act.push({d:m.sold?.date,e:'',t:`Lot: ${m.title}`,v:(m.sold?.eur||0)*EUR}));
+  const used=Math.max(0,Math.min(100,B.dep?Math.round((B.bought-B.sold)/B.dep*100):0)),R=Math.round,G='#16a34a',RD='#dc2626',kk=v=>Math.round(v||0).toLocaleString('da-DK')+' kr';
+  const card=(cls,body,attr='')=>`<section class="vc ${cls}" ${attr}>${body}</section>`,lab=(t,x='')=>`<div class="vl">${t}${x?`<span>${x}</span>`:''}</div>`;
+  let h=`<div class="vbento">`;
+  h+=card('vhero',`${lab('Til rådighed i '+mon)}<div class="vbig">${kk((B.avail))}</div><div class="vbar"><i style="width:${used}%"></i></div>
+    <div class="vmini"><div><span>Budget</span><b>${kk(B.dep)}</b></div><div><span>Købt</span><b>${kk((B.bought))}</b></div><div><span>Solgt</span><b>${kk((B.sold))}</b></div></div>`);
+  h+=card('vres',`${lab('Resultat i alt')}<div class="vbig" style="color:${profit>=0?G:RD}">${profit>=0?'+':'−'}${kk(Math.abs(profit))}</div><div class="vsub">Solgt for ${kk((ST.sold.rev))} · købt for ${kk(allB)}${startB?`<br>Startinvestering ${kk(startB)} er ikke medregnet`:''}</div>`);
+  const k=(l,v,sub,attr)=>card('vk',`${lab(l)}<div class="vnum">${v}</div><div class="vsub">${sub}</div>`,attr);
+  h+=k(`Købt i ${mon}`,kk((M.b)),`${waiting.length} pakke${waiting.length===1?'':'r'} på vej`,'data-gofund="buy"')+k(`Solgt i ${mon}`,kk((M.so)),`${ST.sold.n} kort solgt i alt`,'data-gosell');
+  h+=`</div>`;
+  const steps=[['Fundet',INV_F?F.filter(f=>f.status!=='afvist').length:'–','data-gofund="all"'],['Anbefalet',INV_F?rec.length:'–','data-gofund="rec"'],['Bud',INV_F?my.length:'–','data-gofund="my"'],['Købt',INV_F?waiting.length:'–','data-gofund="buy"'],['Pakket ud',INV_F?recvd.length:'–','data-gofund="buy"'],['Til salg',ST.pile.n,'data-gosell'],['Solgt',ST.sold.n,'data-gosell']];
+  h+=card('vflowc',`${lab('Fra fund til salg',`til salg for ${kk((ST.pile.val))}`)}<div class="vflow">${steps.map(([l,n,a])=>`<button class="vstep" ${a}><b>${n}</b><span>${l}</span></button>`).join('')}</div>`);
+  const months=[...Array(6)].map((_,q)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+q);const y=d.toISOString().slice(0,7);return{y,l:d.toLocaleDateString('da-DK',{month:'short'}).replace('.',''),...moneyMonth(y)}}),mx=Math.max(1,...months.map(m=>Math.max(m.b,m.so)));
+  const chart=`${lab('Køb og salg','6 måneder')}<div class="vchart">${months.map(m=>`<div class="vcol"><div class="vbars"><i class="b" style="height:${R(m.b/mx*100)}%" title="Købt ${kk((m.b))}"></i><i class="s" style="height:${R(m.so/mx*100)}%" title="Solgt ${kk((m.so))}"></i></div><div class="vm">${m.l}</div></div>`).join('')}</div><div class="vleg"><span><i class="b"></i>Købt</span><span><i class="s"></i>Solgt</span></div>`;
+  const next=`${lab('Næste skridt',todo.length?String(todo.length):'')}${todo.length?`<div class="vtodo">${todo.map(x=>`<div style="--c:${x.c}"><span>${x.t}</span>${x.b}</div>`).join('')}</div>`:'<p class="vempty">Alt er på plads.</p>'}`;
+  h+=`<div class="vgrid2">${card('',chart)}${card('',next)}</div>`;
+  const act=[];(inv().lotBuys||[]).forEach(x=>act.push({d:x.date,t:x.title||'Lot',v:-(x.dkk||0),st:isStart(x.date)}));
+  (inv().sold||[]).forEach(x=>act.push({d:x.sold?.date,t:x.n,v:(x.sold?.price||0)*(x.qty||1)}));
+  Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt').forEach(m=>act.push({d:m.sold?.date,t:m.title,v:(m.sold?.eur||0)*EUR}));
   act.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
-  h+=`<h3 class="gh">Seneste aktivitet</h3>${act.length?`<div class="dlog">${act.slice(0,10).map(x=>`<div><span class="dtag" style="--c:${x.st?'#7a7f8c':x.v>=0?'#1f9d55':'#2a6fdb'}">${x.st?'Start':x.v>=0?'Salg':'Køb'}</span><span class="dt">${esc(x.t)}<span class="dsub"> · ${esc(x.d||'')}</span></span><b style="color:${x.st?'var(--mut)':x.v>=0?'#1f9d55':'#d7263d'}">${x.st?'(startkapital) ':''}${x.v>=0?'+':'−'}${kr(Math.abs(x.v))}</b></div>`).join('')}</div>`:'<p class="mut">Intet endnu.</p>'}`;
+  const fmtD=d=>d?new Date(d).toLocaleDateString('da-DK',{day:'numeric',month:'short'}):'';
+  const log=`${lab('Seneste aktivitet')}${act.length?`<div class="vlog">${act.slice(0,8).map(x=>`<div><i class="vdot" style="background:${x.st?'#9ca3af':x.v>=0?G:'#3b82f6'}"></i><span class="vt">${esc(x.t)}<small>${fmtD(x.d)}${x.st?' · startinvestering':x.v>=0?' · salg':' · køb'}</small></span><b style="color:${x.st?'var(--mut)':x.v>=0?G:'inherit'}">${x.v>=0?'+':'−'}${kk((Math.abs(x.v)))}</b></div>`).join('')}</div>`:'<p class="vempty">Ingen aktivitet endnu.</p>'}`;
+  let best='';if(rec.length){const top=rec.slice().sort((a,b)=>(b.data?.ai?.value||0)-(a.data?.ai?.value||0)).slice(0,4);
+    best=`${lab('Bedste fund',String(rec.length))}<div class="vlog">${top.map(f=>{const ai=f.data?.ai||{};return`<div data-gofund="rec" style="cursor:pointer"><i class="vdot" style="background:${ai.verdict==='Køb'?G:'#d97706'}"></i><span class="vt">${esc(f.title||'')}<small>${esc(f.source||'')} · ${f.price!=null?kr(+f.price):'–'}${ai.maxBid?' · byd højst '+kr(ai.maxBid):''}</small></span><b>${esc(ai.verdict||'')}</b></div>`}).join('')}</div>`}
+  h+=best?`<div class="vgrid2">${card('',log)}${card('',best)}</div>`:card('',log);
   return h}
 
 function soldLotsHTML(){const S=sellS(),M=Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt').sort((a,b)=>String(b.sold?.date||'').localeCompare(String(a.sold?.date||'')));if(!M.length)return'';
@@ -1284,7 +1342,7 @@ function soldLotsHTML(){const S=sellS(),M=Object.values(S.lotsMade||{}).filter(m
     return`<details class="irow" style="display:block;padding:6px 0"><summary style="cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="flex:1;min-width:200px">${esc(m.title||'Lot')}</b><span class="mut">${esc(m.sold?.date||'')} · ${PN[m.sold?.pf]||esc(m.sold?.pf||'')}${days!=null?' · '+days+' dage til salg':''}</span><b>${kr(rev)}</b><span class="mut">(€${(m.sold?.eur||0).toFixed(2)})</span>${cost!=null?`<span style="color:${rev-cost>=0?'#1f9d55':'#d7263d'}">fortjeneste ${kr(rev-cost)}</span>`:'<span class="mut">egen samling</span>'}</summary>
      <div class="mut" style="font-size:12.5px;margin:4px 0">${m.n||cards.length} kort · kortenes markedsværdi ca. ${kr(val)}${cost!=null?` · indkøb ${kr(cost)}`:''}${val>0?` · solgt til ${Math.round(rev/val*100)} % af markedsværdi`:''}</div>
      <div style="font-size:12.5px;columns:2 260px">${cards.map(z=>`<div>${z.qty>1?z.qty+'× ':''}${esc(z.n)} <span class="mut">${esc(z.set||'')} ${esc(z.no||'')}${z.v?' · '+esc(VARL[z.v]||z.v):''}</span></div>`).join('')||'<span class="mut">Kortlisten er ikke gemt for dette lot</span>'}</div></details>`}).join('');
-  return`<h3 class="gh">Solgte lots <span class="mut">${M.length} lots · ${kr(tr)} i alt${tc?` · fortjeneste på købte kort ${kr(tr-tc)}`:''}</span></h3><div class="fbid" style="margin-bottom:12px">${rows}</div>`}
+  return`<h3 class="gh">Solgte lots <span class="mut">${M.length} lots · ${kr(tr)} i alt${tc?` · fortjeneste på købte kort ${kr(tr-tc)}`:''}</span></h3><div style="margin-bottom:12px">${rows}</div>`}
 function sellHTML(){ensureSlots();const S=sellS(),R=S.rules,L=S.lots;let h0;const act=L.filter(l=>l.st!=='solgt');
   {const cntT=k=>k==='chk'?act.filter(needChk).length:k==='listet'?L.filter(l=>l.st==='listet').length:k==='solgt'?L.filter(l=>l.st==='solgt').length:k==='imp'?L.some(l=>(l.files||[]).length):act.filter(l=>l.ch===k&&l.st==='klar').length;if(!cntT(SELL_TAB)){const f=['chk','ct','ebay','cte','cm','bulk','np','listet','solgt'].find(k=>cntT(k));if(f)SELL_TAB=f}}
   const tot=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+(lotPrice(l)||0)*l.qty,0),cnt=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+l.qty,0);
