@@ -233,7 +233,7 @@ details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-to
 .invp .tabs:not(.itabs) button{border-radius:99px;min-height:0;padding:7px 14px;font-size:13.5px;font-weight:500}
 .invp .fadd{background:var(--panel);border-radius:16px;box-shadow:var(--sh);padding:10px;border:1px solid var(--bd)}.invp .fadd input,.invp .fadd button{min-height:40px}
 .invp .idisc{background:var(--bg);border:0;font-size:12.5px;color:var(--mut)}
-.bkt{display:inline-block;background:#7a3cc41a;color:#7a3cc4;font-weight:700;border-radius:6px;padding:0 6px;font-size:11.5px}.bkp{display:inline-flex;padding:1px 7px;border-radius:999px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}.trkauto{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--mut) 8%,transparent)}.ftabs{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px;margin:14px 0 10px;overflow-x:auto;scrollbar-width:none}
+.bkt{display:inline-block;background:#7a3cc41a;color:#7a3cc4;font-weight:700;border-radius:6px;padding:0 6px;font-size:11.5px}.bkp{display:inline-flex;padding:1px 7px;border-radius:999px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}.trkauto{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--mut) 8%,transparent)}.trkman{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.trkman input[type=date]{padding:5px 8px;border-radius:8px;border:1px solid color-mix(in srgb,var(--mut) 35%,transparent);background:var(--panel);color:var(--ink)}.ftabs{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px;margin:14px 0 10px;overflow-x:auto;scrollbar-width:none}
 .ftabs button{flex:1 0 auto;border:0;background:transparent;border-radius:10px;min-height:38px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--mut);display:flex;gap:7px;align-items:center;justify-content:center}
 .ftabs button i{font-style:normal;font-size:11.5px;background:color-mix(in srgb,var(--mut) 16%,transparent);border-radius:99px;padding:1px 7px;color:var(--mut)}
 .ftabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}.ftabs button.on i{background:var(--ink);color:var(--panel)}
@@ -1105,7 +1105,8 @@ function trkGuessEta(f,a){const lb=fBuy(f),t=lb?.trk||{},st=a.status;if(!st||/De
   const sat=t.carrier==='postnord';let d1=addWork(base,lo,sat),d2=addWork(base,hi,sat);const tom=isWork(today,sat)?today:addWork(today,1,sat);
   if(d1<tom){d1=st==='InfoReceived'?addWork(today,1,sat):tom;d2=addWork(d1,Math.max(1,hi-lo),sat)}
   if(d2<d1)d2=d1;return[d1,d2,false]}
-function trkEta(f){const a=trkAuto(f);if(!a)return'';if(a.status==='Delivered')return a.last_time?'leveret '+dFmt(a.last_time):'leveret';
+function trkEta(f){const a=trkAuto(f),man=trkOf(f)?.eta;if(a?.status==='Delivered')return a.last_time?'leveret '+dFmt(a.last_time):'leveret';
+  if(man)return'forventet '+dFmt(man+'T12:00:00')+' (din dato)';if(!a)return'';if(a.eta_text)return'forventet '+a.eta_text+' ('+(a.eta_src||'fragtfirma')+')';
   if(!a.eta_from&&!a.eta_to){const e=trkGuessEta(f,a);if(!e)return'';const same=e[0].toDateString()===e[1].toDateString();return(e[2]?'':'forventet ca. ')+(same?dFmt(e[0]):dFmt(e[0])+' – '+dFmt(e[1]))+(e[2]?'':' (skøn)')}const f1=a.eta_from||a.eta_to,t1=a.eta_to||a.eta_from;const same=new Date(f1).toDateString()===new Date(t1).toDateString();return'forventet '+(same?dFmt(f1):dFmt(f1)+' – '+dFmt(t1))}
 function trkOf(f){const lb=fBuy(f);return lb?.trk||null}
 function trkState(f){const rv=recvI()[f.id];if(rv?.done)return['done','Færdig – scannet og sorteret','#16a34a'];if(rv)return['scan','Scannes – ikke færdig','#d97706'];{const a=trkAuto(f);if(a?.status&&T17[a.status]&&a.status!=='NotFound')return T17[a.status]}const t=trkOf(f);if(!t?.no&&!t?.st)return['','Ingen tracking','#9aa0a6'];return TRK_ST.find(x=>x[0]===(t.st||'sendt'))||TRK_ST[1]}
@@ -1119,7 +1120,9 @@ function trkPanel(f){const id=esc(f.id),t=trkOf(f)||{},lb=fBuy(f);if(!lb)return'
      ${a.last_event?`<div style="font-size:13px;margin-top:3px">${a.last_time?esc(new Date(a.last_time).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · ':''}${esc(a.last_event)}${a.last_loc?' · '+esc(a.last_loc):''}</div>`:''}
      ${a.err?`<div style="font-size:12.5px;color:#d7263d">${esc(a.err)}</div>`:''}
      ${ev.length>1?`<details style="margin-top:4px"><summary class="mut" style="font-size:12.5px;cursor:pointer">Hele forløbet (${ev.length})</summary>${ev.map(e=>`<div style="font-size:12.5px;padding:2px 0">${e.t?esc(new Date(e.t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · ':''}${esc(e.d||'')}${e.l?' · '+esc(e.l):''}</div>`).join('')}</details>`:''}
+     ${a.descr&&/[æøå]|pakken/i.test(a.descr)?`<div style="font-size:12.5px;margin-top:3px">${esc(a.descr)}</div>`:''}
      <div class="mut" style="font-size:12px;margin-top:4px">Automatisk opdateret ${esc(new Date(a.updated).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} <button class="sm" data-trksync>${TRK_BUSY?'Opdaterer …':'↻ Opdatér nu'}</button></div></div>`})()}
+   ${t.no?`<div class="trkman"><span class="mut">Forventet levering – din egen dato:</span><input type="date" data-trketa="${id}" value="${esc(t.eta||'')}"><button class="sm" data-trketasave="${id}">Gem</button>${t.eta?`<button class="sm" data-trketaclr="${id}">Fjern</button>`:''}<span class="mut" style="font-size:12px">${t.eta?'Bruges i stedet for skønnet':'Skriv datoen fra sporingen, hvis fragtfirmaet ikke giver den automatisk'}</span></div>`:''}
    ${(t.no||t.st)&&!(trkAuto(f)?.status&&trkAuto(f).status!=='NotFound')?`<div class="trkst">${TRK_ST.slice(1).map(x=>`<button class="${(t.st||'sendt')===x[0]?'on':''}" style="--c:${x[2]}" data-trkst="${x[0]}" data-fid="${id}">${x[1]}</button>`).join('')}</div>`:''}
    ${t.at?`<div class="mut" style="font-size:12px;margin-top:6px">Opdateret ${new Date(t.at).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`}
 function fTabSum(F){if(!F.length)return'';const box=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
@@ -2041,6 +2044,8 @@ function recvBlock(f){const r=recvResult(f.id);if(!r)return'';
    ${r.binder.length?`<div class="mut" style="font-size:12.5px">I mappen: ${r.binder.map(x=>'#'+x.dex+' '+esc(x.n)).join(', ')}</div>`:''}</div>`}
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-recv]')){e.stopPropagation();recvStart(b.dataset.recv);return}
+  if(b=t.closest('[data-trketasave],[data-trketaclr]')){e.stopPropagation();const id=b.dataset.trketasave||b.dataset.trketaclr,f=INV_F.find(x=>x.id===id),lb=f&&fBuy(f);if(!lb)return;
+    const v=b.dataset.trketasave?(document.querySelector(`[data-trketa="${CSS.escape(id)}"]`)?.value||''):'';lb.trk={...(lb.trk||{}),eta:v||undefined};if(!v)delete lb.trk.eta;save();invRender();return}
   if(b=t.closest('[data-trksync]')){e.stopPropagation();trkSync(true);return}
   if(b=t.closest('[data-recvdone]')){e.stopPropagation();const fid=b.dataset.recvdone,rv=recvI()[fid];if(!rv)return;
     const left=(SCAN.rows||[]).filter(r=>SCAN.recv?.fid===fid&&(r.at||0)>=(SCAN.recv?.start||0)&&!scanIn(r)).length;
