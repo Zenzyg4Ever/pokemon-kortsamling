@@ -257,6 +257,8 @@ details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-to
 .fmenu>div{position:absolute;z-index:20;bottom:calc(100% + 6px);left:0;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;display:flex;flex-direction:column}
 .fmenu>div button,.fmenu>div label{border:0;background:transparent;text-align:left;min-height:38px;padding:8px 10px;border-radius:8px;font-size:13.5px;cursor:pointer}.fmenu>div button:hover,.fmenu>div label:hover{background:var(--bg)}
 .fcard2 .fmy{margin-top:10px}
+.trkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.trkrow input{flex:1;min-width:180px;min-height:38px;border-radius:11px;font-size:14px}.trkrow select{min-height:38px;border-radius:11px;font-size:13.5px}
+.trkst{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.trkst button{min-height:32px;padding:4px 12px;border-radius:99px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--mut)}.trkst button.on{background:var(--c);border-color:var(--c);color:#fff}
 .frlist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .frow{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px 12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;cursor:pointer;position:relative;transition:box-shadow .15s,transform .15s;box-shadow:0 1px 2px #0000000d}
 .frow:hover{box-shadow:0 6px 20px #00000014;transform:translateY(-1px)}
@@ -1021,7 +1023,7 @@ const SRCC={DBA:['DBA','#0a6ebd'],Vinted:['VIN','#09a5a5'],Catawiki:['CW','#1d3f
 function fThumb(f){const c=f.card_id?invCard(f.card_id):null;if(c)return pic(c,'low','loading="lazy"');const sc=SRCC[f.source]||[String(f.source||'?').slice(0,2).toUpperCase(),'#8a8f98'],ph=`<span class="fph" style="--c:${sc[1]}">${sc[0]}</span>`;
   return f.img?`<img src="${esc(f.img)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.ph" data-ph='${ph}'>`:ph}
 function fKey(f){const my=f.data?.my||{},st=my.st,ai=f.data?.ai||{},cur=fCur(f),bc=my.cur||cur;
-  if(fIsBuy(f)){const lb=fBuy(f),r=recvI()[f.id];let sub=!r&&ai.value?'værdi ca. '+kr(ai.value):'';if(r){const rr=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub='solgt '+kr(Math.round(rr.sold));else if(n)sub=`${n} kort i bunker`}
+  if(fIsBuy(f)){const lb=fBuy(f),r=recvI()[f.id];let sub=!r?(()=>{const t=lb?.trk,st=trkState(f);return t?.no||t?.st?st[1]+(t.carrier&&t.carrier!=='other'?' · '+(CARRIERS.find(c=>c[0]===t.carrier)?.[1]||''):''):'mangler tracking'})():'';if(r){const rr=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub='solgt '+kr(Math.round(rr.sold));else if(n)sub=`${n} kort i bunker`}
     return{l:'Betalt',v:lb?kr(lb.dkk):fMoney(my.paid,bc),s:sub,c:'#7a3cc4'}}
   if(fIsMy(f)){const last=[...(my.hist||[])].reverse().find(x=>x.amt&&MYACT.includes(x.st))?.amt,a=(st==='modbud'?my.counter:my.bid)??last,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),L=fLeft(f);
     if(my.max!=null)return{l:'Din max',v:fMoney(my.max,mc),s:[a!=null?(st==='modbud'?'modbud ':'bud ')+fMoney(a,bc):'',L?L.t:''].filter(Boolean).join(' · '),c:'#c8901a',soon:L?.soon};
@@ -1033,7 +1035,7 @@ function fKey(f){const my=f.data?.my||{},st=my.st,ai=f.data?.ai||{},cur=fCur(f),
   if(['Køb','Byd'].includes(ai.verdict))return{l:'Pris',v:fMoney(f.price,cur),s:[ai.maxBid?'byd højst '+kr(ai.maxBid):'',ai.value?'værdi ca. '+kr(ai.value):''].filter(Boolean).join(' · '),c:C};
   return{l:ai.auction?'Bud ved tjek':'Pris',v:fMoney(f.price,cur),s:ai.value!=null?'værdi ca. '+kr(ai.value):'',c:C}}
 function fChips(f){const ai=f.data?.ai,st=f.data?.my?.st,o=[];const VC={'Tjekkes':'#7b4fc9','Køb':'#1f9d55','Byd':'#c8901a','Spring over':'#8a8f98','Tjek selv':'#3b6fd8','Ikke relevant':'#aaa','Fejl':'#d7263d'};
-  if(fIsBuy(f))o.push(recvI()[f.id]?['Pakket ud','#16a34a']:['På vej','#e0a100']);
+  if(fIsBuy(f)){const st=trkState(f);o.push(recvI()[f.id]?['Pakket ud','#16a34a']:st[0]?[st[1],st[2]]:['Købt','#7a3cc4'])}
   else if(fIsMy(f))o.push([st==='modbud'?'Modbud':'Budt','#c8901a']);
   else if(MYLOST.includes(st))o.push([MYST[st][0],'#8a8f98']);
   else if(ai?.verdict)o.push([ai.needCheck?'Tjekkes':ai.verdict,VC[ai.verdict]||'#888']);
@@ -1049,8 +1051,9 @@ function fCard(f){const ai=f.data?.ai||{},my=f.data?.my,id=esc(f.id),buy=fIsBuy(
   // status-panel
   if(buy){const lb=fBuy(f),r=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;
     h+=`<div class="fpanel"><div class="fpgrid"><div><span>Betalt i alt</span><b>${lb?kr(lb.dkk):fMoney(my?.paid,cur)}</b>${lb?.cards!=null&&lb.dkk>lb.cards?`<em>kort ${kr(lb.cards)} + fragt ${kr(lb.dkk-lb.cards)}</em>`:''}</div>
-      ${r?`<div><span>Til mappen</span><b>${r.binder.length} kort</b><em>${kr(r.binVal)}</em></div><div><span>Til salg</span><b>${r.saleN} kort</b><em>${n?n+' i bunker':'solgt '+kr(Math.round(r.sold||0))}</em></div>`:`<div><span>Status</span><b>På vej</b><em>scan kortene når pakken kommer</em></div>`}</div>
+      ${r?`<div><span>Til mappen</span><b>${r.binder.length} kort</b><em>${kr(r.binVal)}</em></div><div><span>Til salg</span><b>${r.saleN} kort</b><em>${n?n+' i bunker':'solgt '+kr(Math.round(r.sold||0))}</em></div>`:`<div><span>Status</span><b style="color:${trkState(f)[2]}">${trkState(f)[0]?trkState(f)[1]:'Venter på afsendelse'}</b><em>scan kortene når pakken kommer</em></div>`}</div>
       <div class="fpact"><button class="fbtn fbtn-p" data-recv="${id}">📦 ${r?'Scan flere kort':'Pakken er kommet – scan kort'}</button><button class="fbtn" data-lbfix="${id}">Ret pris</button></div></div>`}
+  if(buy&&!recvI()[f.id])h+=trkPanel(f);
   else if(bid){const last=[...(my.hist||[])].reverse().find(x=>x.amt)?.amt,a=my.bid??my.counter??last,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),L=fLeft(f);
     h+=`<div class="fpanel"><div class="fpgrid"><div><span>Din max</span><b>${my.max!=null?fMoney(my.max,mc):'–'}</b></div><div><span>Dit bud</span><b>${a!=null?fMoney(a,my.cur||cur):'–'}</b></div><div><span>Slutter</span><b class="${L?.soon?'frsoon':''}">${L?L.t.replace('slutter ',''):esc(f.data?.ends||ai.ends||'–')}</b></div></div>
       <div class="fpact"><button class="fbtn fbtn-p" data-myquick="vundet" data-fid="${id}">Jeg vandt</button><button class="fbtn" data-myquick="overbudt" data-fid="${id}">Overbudt / tabt</button><button class="fbtn" data-myopen="${id}">Ret bud</button></div></div>`}
@@ -1069,11 +1072,25 @@ function fCard(f){const ai=f.data?.ai||{},my=f.data?.my,id=esc(f.id),buy=fIsBuy(
     <details class="fmenu"><summary class="fbtn">Mere</summary><div>${f.kind==='annonce'&&!buy?`<button data-feval="${id}">${FUND_EV[f.id]?'Vurderer …':'↻ Vurdér igen'}</button><label>${FUND_EV[f.id]==='upl'?'Scanner …':'📷 Upload billeder'}<input type="file" accept="image/*" multiple hidden data-fupl="${id}"></label>${f.source==='DBA'?`<button data-fbid="${id}">Skriv bud til sælger</button>`:''}`:''}${f.status!=='afvist'?`<button data-fno="${id}">Drop fundet</button>`:`<button data-fyes="${id}">Fortryd drop</button>`}</div></details>
     <button class="fbtn fclose2" data-fopen="${id}">Luk</button></div></div></article>`;
   return h}
+
+/* ---- Pakkesporing på køb ---- */
+const CARRIERS=[['postnord','PostNord',n=>'https://tracking.postnord.com/dk/?id='+n],['gls','GLS',n=>'https://gls-group.com/DK/da/find-pakke?match='+n],['dao','DAO',n=>'https://www.dao.as/privat/find-din-pakke?stregkode='+n],['bring','Bring',n=>'https://tracking.bring.dk/tracking/'+n],['dhl','DHL',n=>'https://www.dhl.com/dk-da/home/tracking.html?tracking-id='+n],['ups','UPS',n=>'https://www.ups.com/track?tracknum='+n],['other','Andet',n=>'https://t.17track.net/da#nums='+n]];
+const TRK_ST=[['','Ikke sendt endnu','#9aa0a6'],['sendt','Sendt','#2a6fdb'],['vej','Undervejs','#c8901a'],['hent','Klar til afhentning','#d7263d'],['lev','Leveret','#1f9d55']];
+function trkGuess(no){const n=String(no||'').replace(/\s+/g,'').toUpperCase();if(/^1Z/.test(n))return'ups';if(/^[A-Z]{2}\d{9}(DK|SE|NO)$/.test(n)||/^00\d{16,18}$/.test(n))return'postnord';if(/^\d{10}$/.test(n)||/^JJD/.test(n))return'dhl';if(/^\d{14}$/.test(n))return'dao';if(/^(CS|CP)?\d{11,12}$/.test(n))return'gls';if(/^(370|70)\d{14,15}$/.test(n))return'bring';return'other'}
+function trkOf(f){const lb=fBuy(f);return lb?.trk||null}
+function trkState(f){if(recvI()[f.id])return['lev','Pakket ud','#16a34a'];const t=trkOf(f);if(!t?.no&&!t?.st)return['','Ingen tracking','#9aa0a6'];return TRK_ST.find(x=>x[0]===(t.st||'sendt'))||TRK_ST[1]}
+function trkUrl(t){const c=CARRIERS.find(x=>x[0]===t.carrier)||CARRIERS[6];return c[2](encodeURIComponent(String(t.no).replace(/\s+/g,'')))}
+function trkPanel(f){const id=esc(f.id),t=trkOf(f)||{},lb=fBuy(f);if(!lb)return'';const st=trkState(f);
+  return`<div class="fpanel"><div class="fsech">📮 Forsendelse <span class="frchip" style="--c:${st[2]}">${esc(st[1])}</span></div>
+   <div class="trkrow"><input data-trkno="${id}" placeholder="Indsæt trackingnummer" value="${esc(t.no||'')}"><select data-trkc="${id}">${CARRIERS.map(c=>`<option value="${c[0]}" ${c[0]===(t.carrier||trkGuess(t.no))?'selected':''}>${c[1]}</option>`).join('')}</select><button class="fbtn" data-trksave="${id}">Gem</button>${t.no?`<a class="fbtn fbtn-d" target="_blank" rel="noopener" href="${esc(trkUrl({...t,carrier:t.carrier||trkGuess(t.no)}))}">Spor pakke ↗</a>`:''}</div>
+   ${t.no||t.st?`<div class="trkst">${TRK_ST.slice(1).map(x=>`<button class="${(t.st||'sendt')===x[0]?'on':''}" style="--c:${x[2]}" data-trkst="${x[0]}" data-fid="${id}">${x[1]}</button>`).join('')}</div>`:''}
+   ${t.at?`<div class="mut" style="font-size:12px;margin-top:6px">Opdateret ${new Date(t.at).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`}
 function fTabSum(F){if(!F.length)return'';const box=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
   if(FUND_F==='my'){const soon=F.filter(f=>fLeft(f)?.soon).length,mx=F.reduce((t,f)=>{const my=f.data.my,ai=f.data.ai||{},mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':fCur(f));return t+(toKr(my.max,mc)||0)},0);
     return`<div class="frsum">${box('Aktive bud',F.length)}${box('Max i alt',kr(Math.round(mx)))}${box('Slutter inden for et døgn',soon,soon?'#d7263d':'')}</div>`}
   if(FUND_F==='buy'){const paid=F.reduce((t,f)=>t+(fBuy(f)?.dkk||0),0),done=F.filter(f=>recvI()[f.id]).length,sold=F.reduce((t,f)=>t+(recvResult(f.id)?.sold||0),0);
-    return`<div class="frsum">${box('Betalt i alt',kr(Math.round(paid)))}${box('På vej',F.length-done)}${box('Pakket ud',done)}${box('Solgt',kr(Math.round(sold)),'#1f9d55')}</div>`}
+    const notrk=F.filter(f=>!recvI()[f.id]&&!trkOf(f)?.no&&!trkOf(f)?.st).length,hent=F.filter(f=>!recvI()[f.id]&&trkState(f)[0]==='hent').length,lev=F.filter(f=>!recvI()[f.id]&&trkState(f)[0]==='lev').length;
+    return`<div class="frsum">${box('Betalt i alt',kr(Math.round(paid)))}${box('På vej',F.length-done-lev)}${box('Klar til afhentning',hent,hent?'#d7263d':'')}${box('Leveret – skal scannes',lev,lev?'#1f9d55':'')}${box('Pakket ud',done)}${box('Solgt',kr(Math.round(sold)),'#1f9d55')}</div>${notrk?`<p class="mut" style="margin:2px 0 8px;font-size:12.5px">${notrk} køb mangler trackingnummer – fold dem ud og indsæt det.</p>`:''}`}
   return''}
 async function fundRefresh(){await fundLoad();invRender()}
 
@@ -1910,6 +1927,9 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(b=g('[data-fcopy]')){e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.fcopy);b.textContent='Kopieret ✓'}catch(_){b.textContent='Kunne ikke kopiere'}return}
   if(g('[data-ftest]')){e.stopPropagation();const bt=g('[data-ftest]');bt.textContent='Sender …';queueSync&&await pushSync?.();try{const r=await fetch(FN_SCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,test:true})});const j=await r.json();bt.textContent=j.pushed?'Sendt ✓ – tjek telefonen':/quota|429/.test(j.err||'')?'Blokeret af ntfy – se trin herunder':'Kunne ikke sende: '+(j.err||'ukendt fejl').slice(0,80);FUND_NTFY=j}catch(_){bt.textContent='Fejl'}return}
   if(b=g('[data-fopen]')){if(t.closest('a,button:not([data-fopen]),input,select,label,summary'))return;e.stopPropagation();const id=b.dataset.fopen;FUND_OPEN[id]=!(FUND_OPEN[id]||id===FUND_FOCUS);if(id===FUND_FOCUS)FUND_FOCUS=null;invRender();return}
+  if(b=g('[data-trksave]')){e.stopPropagation();const id=b.dataset.trksave,f=INV_F.find(x=>x.id===id),lb=f&&fBuy(f);if(!lb)return;const no=(document.querySelector(`[data-trkno="${CSS.escape(id)}"]`)?.value||'').trim(),c=document.querySelector(`[data-trkc="${CSS.escape(id)}"]`)?.value;
+    lb.trk={...(lb.trk||{}),no,carrier:no?(c&&c!=='other'?c:trkGuess(no)):c,st:lb.trk?.st||(no?'sendt':''),at:Date.now()};save();invRender();return}
+  if(b=g('[data-trkst]')){e.stopPropagation();const id=b.dataset.fid,f=INV_F.find(x=>x.id===id),lb=f&&fBuy(f);if(!lb)return;lb.trk={...(lb.trk||{}),st:b.dataset.trkst,at:Date.now()};save();invRender();return}
   if(b=g('[data-myquick]')){e.stopPropagation();const id=b.dataset.fid,st=b.dataset.myquick,f=INV_F.find(x=>x.id===id);if(!f)return;const old=f.data?.my||{},cur=old.cur||fCur(f);
     let paid=null;if(st==='vundet'){const guess=toKr(old.bid??old.max,cur);const v=prompt('Tillykke! Hvad kostede det i alt i danske kr – inkl. fragt og gebyrer?',guess?Math.round(guess):'');if(v==null)return;paid=Math.round(Number(String(v).replace(',','.')));if(!(paid>0))return}
     const my={...old,st,hist:[...(old.hist||[]),{d:new Date().toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),st,amt:paid,note:''}]};if(paid){my.paid=paid;my.cur='DKK'}
