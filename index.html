@@ -1643,7 +1643,7 @@ const SCAN={rows:[],open:false,stream:null,timer:null,prev:null,last:null,still:
 let SC_AC=null;function scanBeep(kind){try{if(!SC_AC||SCAN.sound===false)return;if(SC_AC.state==='suspended')SC_AC.resume();const t=SC_AC.currentTime,seq=kind==='ok'?[[880,0],[1320,.09]]:kind==='bad'?[[330,0],[220,.14]]:[[1000,0]];
   for(const[f,d]of seq){const o=SC_AC.createOscillator(),g=SC_AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.12);o.connect(g).connect(SC_AC.destination);o.start(t+d);o.stop(t+d+0.14)}}catch(e){}}
 const SC_MOVE=9,SC_STILL=2.2,SC_SAME=4.5,SC_STILLN=5,SC_PAR=3;
-async function scanLoad(){if(SCAN.loaded)return;SCAN.loaded=true;const r=await idb.get('scan:rows');SCAN.rows=Array.isArray(r)?r.map(x=>x.st==='wait'||x.st==='run'?{...x,st:'err',why:'afbrudt – tryk Prøv igen'}:x.st==='energy'?{...x,st:'bad',read:{navn:x.why},why:'energi – skriv navn og nummer herunder, eller scan kortet igen'}:x).map(x=>x.cv===2?x:{...x,cv:2,cond:({LP:'EX',MP:'LP',HP:'PL'})[x.cond]||x.cond}):[]}
+async function scanLoad(){if(SCAN.loaded)return;SCAN.loaded=true;try{const kb=await idb.get('scan:bk');if(kb&&kb.n){const B=bkS();B.cur=kb.cur||B.cur;B.max=Math.max(kb.max||1,B.max||1);B.n={...B.n,...kb.n}}}catch(e){}const r=await idb.get('scan:rows');SCAN.rows=Array.isArray(r)?r.map(x=>x.st==='wait'||x.st==='run'?{...x,st:'err',why:'afbrudt – tryk Prøv igen'}:x.st==='energy'?{...x,st:'bad',read:{navn:x.why},why:'energi – skriv navn og nummer herunder, eller scan kortet igen'}:x).map(x=>x.cv===2?x:{...x,cv:2,cond:({LP:'EX',MP:'LP',HP:'PL'})[x.cond]||x.cond}):[]}
 function scanSave(){idb.set('scan:rows',SCAN.rows.map(({big,...x})=>x))}
 const scanIn=r=>{if(!r.imp)return false;const L=sellS().lots;return r.impF?L.some(l=>(l.files||[]).includes(r.impF)):L.some(l=>l.id===r.r?.id)};
 const scanOK=()=>SCAN.rows.filter(r=>r.st==='ok'&&!scanIn(r)),scanBad=()=>SCAN.rows.filter(r=>r.st==='bad'||r.st==='err'),scanWait=()=>SCAN.rows.filter(r=>r.st==='wait'||r.st==='run');
@@ -1848,9 +1848,10 @@ function pileTag(k,small){const p=PILE[k];if(!p)return'';return`<span style="dis
 const bkS=()=>{const S=stageS();S.bk=S.bk||{cur:1,max:1,n:{},m:[]};S.bk.n=S.bk.n||{};S.bk.m=S.bk.m||[];return S.bk};
 const bkTop=c=>{const n=bkS().n[c.bk]||0;return n?n-c.bp+1:null};
 const bkLoc=c=>c&&c.bk?`Bunke ${c.bk} · nr. ${c.bp} nedefra${bkTop(c)?` (${bkTop(c)}. fra toppen)`:''}`:'';
-function bkNext(){const B=bkS();B.n[B.cur]=(B.n[B.cur]||0)+1;save();return{bk:B.cur,bp:B.n[B.cur]}}
-function bkDrop(r){if(!r||!r.bk)return;const B=bkS();if(B.n[r.bk]>0)B.n[r.bk]--;const fx=x=>{if(x.bk===r.bk&&x.bp>r.bp)x.bp--};SCAN.rows.forEach(fx);stageS().cards.forEach(fx);B.m.forEach(fx);scanSave();save()}
-function bkNew(){const B=bkS();B.max=Math.max(B.max||1,B.cur)+1;B.cur=B.max;save()}
+const bkKeep=()=>{const B=bkS();try{idb.set('scan:bk',{cur:B.cur,max:B.max,n:B.n})}catch(e){}};
+function bkNext(){const B=bkS();B.n[B.cur]=(B.n[B.cur]||0)+1;bkKeep();return{bk:B.cur,bp:B.n[B.cur]}}
+function bkDrop(r){if(!r||!r.bk)return;const B=bkS();if(B.n[r.bk]>0)B.n[r.bk]--;const fx=x=>{if(x.bk===r.bk&&x.bp>r.bp)x.bp--};SCAN.rows.forEach(fx);stageS().cards.forEach(fx);B.m.forEach(fx);scanSave();bkKeep()}
+function bkNew(){const B=bkS();B.max=Math.max(B.max||1,B.cur)+1;B.cur=B.max;bkKeep()}
 function bkDone(bk){const S=stageS(),B=bkS();S.cards.forEach(c=>{if(c.bk==bk){delete c.bk;delete c.bp}});B.m=B.m.filter(x=>x.bk!=bk);delete B.n[bk];save()}
 let STAGE_VIEW='pile';
 function bkViewHTML(){const S=stageS(),B=bkS(),ids=[...new Set([...S.cards.filter(c=>c.bk).map(c=>c.bk),...B.m.map(x=>x.bk)])].sort((a,b)=>a-b);
