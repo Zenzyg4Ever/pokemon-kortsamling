@@ -1093,8 +1093,8 @@ const trkAuto=f=>{const a=TRK_AUTO[f.id],t=trkOf(f);if(!a||!t?.no||String(a.no)!
 const dFmt=d=>new Date(d).toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'});
 // Skøn over levering, når fragtfirmaet ikke selv giver en dato: arbejdsdage fra seneste hændelse (eller i dag)
 const DK_HOLI=['01-01','12-24','12-25','12-26','12-31','06-05'];
-const isWork=d=>{const w=d.getDay(),k=String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return w!==0&&w!==6&&!DK_HOLI.includes(k)};
-const addWork=(d,n)=>{const x=new Date(d);x.setHours(12,0,0,0);let i=0;while(i<n){x.setDate(x.getDate()+1);if(isWork(x))i++}return x};
+const isWork=(d,sat)=>{const w=d.getDay(),k=String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return w!==0&&(sat||w!==6)&&!DK_HOLI.includes(k)};
+const addWork=(d,n,sat)=>{const x=new Date(d);x.setHours(12,0,0,0);let i=0;while(i<n){x.setDate(x.getDate()+1);if(isWork(x,sat))i++}return x};
 function trkGuessEta(f,a){const lb=fBuy(f),t=lb?.trk||{},st=a.status;if(!st||/Delivered|Expired|NotFound/.test(st))return null;
   const today=new Date();today.setHours(12,0,0,0);
   if(st==='AvailableForPickup')return[today,today,true];
@@ -1102,8 +1102,8 @@ function trkGuessEta(f,a){const lb=fBuy(f),t=lb?.trk||{},st=a.status;if(!st||/De
   const se=/tradera/i.test(lb?.src||'')&&!/(DK|DENMARK|DANMARK|AARHUS|KØBENHAVN|ODENSE|AALBORG|BRØNDBY|TAASTRUP|FREDERICIA|KOLDING|VEJLE)/i.test(a.last_loc||'');
   const [lo,hi]=st==='InfoReceived'?(se?[3,6]:[1,3]):st==='Exception'||st==='DeliveryFailure'?[1,3]:(se?[2,4]:[1,2]);
   let base=a.last_time?new Date(a.last_time):new Date(t.at||Date.now());if(base>today)base=today;
-  let d1=addWork(base,lo),d2=addWork(base,hi);const tom=isWork(today)?today:addWork(today,1);
-  if(d1<tom){const shift=tom;d1=st==='InfoReceived'?addWork(today,1):shift;d2=addWork(d1,Math.max(1,hi-lo))}
+  const sat=t.carrier==='postnord';let d1=addWork(base,lo,sat),d2=addWork(base,hi,sat);const tom=isWork(today,sat)?today:addWork(today,1,sat);
+  if(d1<tom){d1=st==='InfoReceived'?addWork(today,1,sat):tom;d2=addWork(d1,Math.max(1,hi-lo),sat)}
   if(d2<d1)d2=d1;return[d1,d2,false]}
 function trkEta(f){const a=trkAuto(f);if(!a)return'';if(a.status==='Delivered')return a.last_time?'leveret '+dFmt(a.last_time):'leveret';
   if(!a.eta_from&&!a.eta_to){const e=trkGuessEta(f,a);if(!e)return'';const same=e[0].toDateString()===e[1].toDateString();return(e[2]?'':'forventet ca. ')+(same?dFmt(e[0]):dFmt(e[0])+' – '+dFmt(e[1]))+(e[2]?'':' (skøn)')}const f1=a.eta_from||a.eta_to,t1=a.eta_to||a.eta_from;const same=new Date(f1).toDateString()===new Date(t1).toDateString();return'forventet '+(same?dFmt(f1):dFmt(f1)+' – '+dFmt(t1))}
