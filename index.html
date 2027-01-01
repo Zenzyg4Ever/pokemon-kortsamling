@@ -1502,8 +1502,8 @@ function forSale(){ensureSlots();const S=sellS(),out=[];
   return out.sort((a,b)=>(a.slot??999)-(b.slot??999))}
 /* ---- Markedstjek: sammenlign egne priser med Cardmarket (laveste udbud, trend, 7-dages snit) inkl. fragt ---- */
 let MK={},MK_BUSY=false,MK_AT=0;
-const MK_SHIP={ebay:6.70,ct:3.00};             // hvad køberen betaler i fragt hos os (EUR)
-const cmShip=v=>v>=25?4.00:1.60;               // typisk fragt hos en tysk Cardmarket-sælger: brev / sporbar over 25 €
+const MK_SHIP={ebay:6.70,ct:6.43,cm:6.43};     // køberens fragt hos os (EUR): brev til udlandet med dao 48 DKK op til 100 g fra 2027, eBay-annoncerne 6,70 EUR
+const cmShip=v=>v>=25?3.95:1.40;               // fragt hos en tysk Cardmarket-sælger: brev 1,25–1,40 € / anbefalet 3,95 € over 25 €
 async function mkLoad(force){if(MK_BUSY||(!force&&Date.now()-MK_AT<10*60e3))return;MK_BUSY=true;MK_AT=Date.now();
   const ids=[...new Set(sellS().lots.filter(l=>l.st!=='solgt'&&!l.lotId&&l.ch!=='bulk'&&l.id&&!String(l.id).startsWith('ptcg:')).map(l=>l.id))];let ch=false;
   for(const id of ids){try{let c=MK[id]||await idb.get('mk:'+id);if(!force&&c&&Date.now()-c.ts<12*36e5){MK[id]=c;continue}
@@ -1541,8 +1541,9 @@ function mkHTML(l){const m=mkCheck(l);if(!m)return MK_BUSY?'<div class="mkbox mu
   const f=v=>v>0?'€ '+fmtE(v):'–',rows=Object.entries(m.pfs).map(([pf,p])=>{
     const c=p.st==='dyr'?'#d7263d':p.st==='billig'?'#b7791f':'#15803d';
     const t=p.st==='dyr'?`For dyr: køberen betaler € ${fmtE(p.tot)} med fragt hos dig mod ca. € ${fmtE(p.cmp)} på ${p.src}. Foreslået pris: <b>€ ${fmtE(p.sug)}</b>`:p.st==='billig'?`Billig: du kan sikkert tage mere (Cardmarket ca. € ${fmtE(m.mkt)} for kortet)`:`OK (€ ${fmtE(p.tot)} med fragt mod ca. € ${fmtE(p.cmp)} på ${p.src})`;
+    if(p.st==='dyr'&&m.lot)return`<div style="color:#b7791f">${PFN[pf]} € ${fmtE(p.a)}: køberen betaler € ${fmtE(p.tot)} med dansk fragt mod ca. € ${fmtE(p.cmp)} på ${p.src} – kortet kan ikke konkurrere alene. <b>Læg det i et lot.</b></div>`;
     return`<div style="color:${c}">${PFN[pf]} € ${fmtE(p.a)}: ${t}${p.st==='dyr'?` <button class="sm" data-mkuse="${esc(l.uid)}" data-pf="${pf}" data-v="${p.sug}">Brug € ${fmtE(p.sug)}</button>`:''}</div>`}).join('');
-  return`<div class="mkbox"><div class="mut">Cardmarket${m.useH?' (reverse/holo)':''}: laveste udbud ${f(m.low)} (alle sprog og stande) · trend ${f(m.trend)} · 7 dage ${f(m.avg7)} · <a href="${cmUrl(l)}" target="_blank" rel="noopener">se engelske udbud ↗</a></div>${ctLine(m,l)}${rows}${m.lot?'<div style="color:#b7791f">Kortet er for billigt til at kunne betale fragten fra Danmark – læg det hellere i et lot.</div>':''}</div>`}
+  return`<div class="mkbox"><div class="mut">Cardmarket${m.useH?' (reverse/holo)':''}: laveste udbud ${f(m.low)} (alle sprog og stande) · trend ${f(m.trend)} · 7 dage ${f(m.avg7)} · <a href="${cmUrl(l)}" target="_blank" rel="noopener">se engelske udbud ↗</a></div>${ctLine(m,l)}${rows}</div>`}
 function mkAlerts(){return sellS().lots.filter(l=>l.st!=='solgt'&&!l.lotId&&l.slot!=null).map(l=>({l,m:mkCheck(l)})).filter(x=>x.m&&Object.values(x.m.pfs).some(p=>p.st==='dyr'))}
 /* ---- Auktionsregler (lært 1. jan 2027) ----
    · Et lot sættes på auktion, når det har mindst interesse begge steder (få visninger, 0 favoritter/følgere) efter nogle dage.
