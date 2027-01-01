@@ -1555,10 +1555,10 @@ function lotBasis(m){const S=sellS(),R=S.rules,L=S.lots.filter(l=>l.lotId===m.id
   const dkk=hits*AUC_HIT+bulkN*AUC_BULK,val=hits*0.85+bulkN*0.30;
   return{dkk,val,hits,hitN,bulkN,n:hitN+bulkN,priced,startEur:Math.max(0.99,Math.round(dkk/EUR*2)/2-0.01)}}
 function lotInt(m){const i=m.int||{},e=i.ebay||{},v=i.vinted||{};return{views:(e.views||0)+(v.views||0),likes:(e.watch||0)+(v.fav||0),at:i.at||null}}
-function aucSuggest(m){if(m.ebayAuc||m.st==='solgt')return false;const ds=Object.values(m.on||{}).sort()[0];if(!ds||daysSince(ds)<5)return false;const I=lotInt(m);return I.at&&I.likes===0&&I.views<30}
+function aucSuggest(m){if(m.ebayAuc||m.st==='solgt')return false;const ds=Object.values(m.on||{}).sort()[0];if(!ds||daysSince(ds)<7)return false;/* en hel uge inkl. weekend før et lot flyttes */const I=lotInt(m);return I.at&&I.likes===0&&I.views<30}
 function lotAucHTML(m){if(!m)return'';const b=lotBasis(m),today=new Date().toISOString().slice(0,10),a=m.ebayAuc;let h='';
   if(a){const over=a.ends&&a.ends<today;h+=`<div style="color:${over?'#d7263d':'#2a6fdb'}">🔨 Auktion på eBay${a.no?' (nr. '+esc(a.no)+')':''} · startbud € ${fmtE(a.start)} · ${over?'<b>sluttede '+esc(a.ends)+' – solgt? Ellers vis lottet igen på Vinted</b>':'slutter '+esc(a.ends||'?')}${m.vintedHidden?' · skjult på Vinted imens':''}</div>`}
-  else if(aucSuggest(m))h+=`<div style="color:#b7791f">Forslag: <b>auktion på eBay</b> – lav interesse begge steder. Startbud efter dine købsregler: <b>€ ${fmtE(b.startEur)}</b>, og skjul lottet på Vinted imens.</div>`;
+  else if(aucSuggest(m))h+=`<div style="color:#b7791f">Forslag: <b>auktion</b> (skiftevis eBay.de og Tradera, så vi lærer hvad der virker) – lav interesse begge steder i en uge. Startbud efter dine købsregler: <b>€ ${fmtE(b.startEur)}</b>, lad den slutte <b>søndag aften</b>, og skjul lottet på Vinted imens.</div>`;
   h+=`<div class="mut">Efter dine købsregler: ${b.hitN} hits + ${b.bulkN} bulkkort = ca. ${dkk(b.dkk)} (startbud ved auktion € ${fmtE(b.startEur)}) · kortenes samlede salgsværdi ca. ${dkk(b.val)}${b.priced<b.n?` · ${b.n-b.priced} kort uden pris regnet som bulk`:''}${m.int?.at?` · interesse ${esc(m.int.at)}: ${lotInt(m).views} visninger, ${lotInt(m).likes} favoritter/følgere`:''}</div>`;
   return`<div class="mkbox">${h}</div>`}
 function boardHTML(items){if(!items.length)return'<p class="mut">Intet til salg lige nu.</p>';
