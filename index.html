@@ -233,6 +233,30 @@ details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-to
 .invp .tabs:not(.itabs) button{border-radius:99px;min-height:0;padding:7px 14px;font-size:13.5px;font-weight:500}
 .invp .fadd{background:var(--panel);border-radius:16px;box-shadow:var(--sh);padding:10px;border:1px solid var(--bd)}.invp .fadd input,.invp .fadd button{min-height:40px}
 .invp .idisc{background:var(--bg);border:0;font-size:12.5px;color:var(--mut)}
+.ftabs{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px;margin:14px 0 10px;overflow-x:auto;scrollbar-width:none}
+.ftabs button{flex:1 0 auto;border:0;background:transparent;border-radius:10px;min-height:38px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--mut);display:flex;gap:7px;align-items:center;justify-content:center}
+.ftabs button i{font-style:normal;font-size:11.5px;background:color-mix(in srgb,var(--mut) 16%,transparent);border-radius:99px;padding:1px 7px;color:var(--mut)}
+.ftabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}.ftabs button.on i{background:var(--ink);color:var(--panel)}
+.fph{display:grid;place-items:center;width:100%;height:100%;font-weight:800;font-size:15px;letter-spacing:.02em;color:#fff;background:var(--c)}
+.frkey small{font-size:11.5px;font-weight:500;color:var(--mut)}
+.fempty{padding:36px 16px;text-align:center;color:var(--mut);background:var(--panel);border:1px dashed var(--line);border-radius:16px;margin-top:8px}
+.fcard2{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px #00000014;overflow:hidden}
+.fcard2 .frow{border:0;border-radius:0;box-shadow:none;transform:none;background:transparent}.fcard2 .frow:hover{box-shadow:none;transform:none}
+.fbody{padding:0 16px 14px}
+.fpanel,.fsec{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:10px}
+.fsech{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.fpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.fpgrid span{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.fpgrid b{font-size:18px;font-variant-numeric:tabular-nums}.fpgrid em{display:block;font-style:normal;font-size:12px;color:var(--mut)}.fpgrid small{font-size:11.5px;font-weight:500;color:var(--mut)}
+.fpact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ftxt2{margin:10px 0 0;font-size:14px;line-height:1.55}
+.fcards2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fcards2 span{font-size:12.5px;background:var(--panel);border:1px solid var(--line);padding:3px 9px;border-radius:8px}
+.fmore2{margin-top:8px;font-size:13px}.fmore2 summary{cursor:pointer;color:#b45309;font-weight:600}.fmore2 ul{margin:6px 0 0;padding-left:18px;color:var(--mut)}
+.fbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}
+.fbtn-p{background:#7a3cc4;border-color:#7a3cc4;color:#fff}.fbtn-d{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.fact2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.fclose2{margin-left:auto}
+.fmenu{position:relative}.fmenu>summary{list-style:none}.fmenu>summary::-webkit-details-marker{display:none}
+.fmenu>div{position:absolute;z-index:20;bottom:calc(100% + 6px);left:0;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;display:flex;flex-direction:column}
+.fmenu>div button,.fmenu>div label{border:0;background:transparent;text-align:left;min-height:38px;padding:8px 10px;border-radius:8px;font-size:13.5px;cursor:pointer}.fmenu>div button:hover,.fmenu>div label:hover{background:var(--bg)}
+.fcard2 .fmy{margin-top:10px}
 .frlist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .frow{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px 12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;cursor:pointer;position:relative;transition:box-shadow .15s,transform .15s;box-shadow:0 1px 2px #0000000d}
 .frow:hover{box-shadow:0 6px 20px #00000014;transform:translateY(-1px)}
@@ -247,7 +271,7 @@ details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-to
 .frsum{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.frsum>div{flex:1 1 130px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}.frsum span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:600}.frsum b{font-size:19px;font-variant-numeric:tabular-nums}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}.fbar input{flex:1;min-width:180px;border-radius:12px}.fbar select,.fbar button{border-radius:12px;min-height:40px;font-size:13.5px}
 .fkeyh{text-align:right}.fkeyh .frl{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:600}.fkeyh b{display:block;font-size:22px;font-variant-numeric:tabular-nums;color:var(--kc,var(--ink))}.fkeyh .frs{display:block;font-size:12px;color:var(--mut)}
-@media (max-width:620px){.invp .tabs:not(.itabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.invp .tabs:not(.itabs) button{flex:0 0 auto}.frow{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:12px}.frimg{width:52px;height:52px}.frkey{grid-column:2;text-align:left;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}.frkey b{font-size:18px}.frkey .frl,.frkey .frs{display:inline}}
+@media (max-width:620px){.sum.ftop{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sum.ftop>div{padding:10px!important;min-width:0}.sum.ftop>div>span:nth-child(3){display:none}.sum.ftop b{font-size:20px!important}.invp .tabs:not(.itabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.invp .tabs:not(.itabs) button{flex:0 0 auto}.frow{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:12px}.frimg{width:52px;height:52px}.frkey{grid-column:2;text-align:left;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}.frkey b{font-size:18px}.frkey .frl,.frkey .frs{display:inline}}
 .fcard{background:var(--panel);border:1px solid var(--bd,var(--line));border-radius:18px;box-shadow:var(--sh);margin:0 0 14px;overflow:hidden;border-left:4px solid var(--vc)}
 .fch{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 18px 10px;cursor:pointer}
 .fimg img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block;background:var(--bg)}
@@ -917,13 +941,17 @@ function fAI(f){const a=f.data?.ai;if(!a)return'';if(a.error)return`<div class="
 const MYST={budt:['Budt','#c8901a'],overbudt:['Overbudt','#d7263d'],afvist:['Afvist af sælger','#7a7f8c'],modbud:['Modbud','#2b6cb0'],vundet:['Vundet / købt','#1f9d55'],tabt:['Tabt','#7a7f8c'],droppet:['Droppet','#b0b4bd']};
 const MYACT=['budt','modbud'],MYLOST=['afvist','overbudt','tabt'];let FUND_MYO={};
 const MON={jan:0,feb:1,mar:2,apr:3,maj:4,jun:5,jul:6,aug:7,sep:8,okt:9,nov:10,dec:11};
-function endsAt(f){const t=String(f.data?.ends||'');const m=t.match(/(\d{1,2})\.\s*([a-zæø]{3})\w*\.?\s*(?:kl\.?)?\s*(\d{1,2})[:.](\d{2})/i);if(!m)return null;const now=new Date();let d=new Date(now.getFullYear(),MON[m[2].toLowerCase()]??0,+m[1],+m[3],+m[4]);if(d<now-180*864e5)d.setFullYear(d.getFullYear()+1);return d}
-function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!my&&!o)return'';const st=my?.st?MYST[my.st]:null,hist=my?.hist||[],id=esc(f.id);
+function endsAt(f){const t=String(f.data?.ends||f.data?.ai?.ends||''),now=new Date(),base=new Date(f.data?.ai?.at||f.created||now);if(!t)return null;
+  let m=t.match(/(\d{1,2})\.?\s*([a-zæø]{3})\w*\.?\s*(?:\d{4}\s*)?(?:kl\.?)?\s*(\d{1,2})[:.](\d{2})/i);if(m&&MON[m[2].toLowerCase()]!=null){let d=new Date(now.getFullYear(),MON[m[2].toLowerCase()],+m[1],+m[3],+m[4]);if(d<now-180*864e5)d.setFullYear(d.getFullYear()+1);return d}
+  m=t.match(/i (dag|morgen)\s*(?:kl\.?)?\s*(\d{1,2})[:.](\d{2})/i);if(m){const d=new Date(base);d.setHours(+m[2],+m[3],0,0);if(/morgen/i.test(m[1]))d.setDate(d.getDate()+1);return d}
+  m=t.match(/(\d+)\s*d(?:age?)?\s*(?:(\d+)\s*t)?/i);if(m)return new Date(base.getTime()+(+m[1])*864e5+(+(m[2]||0))*36e5);
+  m=t.match(/(\d+)\s*t(?:imer)?\b/i);if(m)return new Date(base.getTime()+(+m[1])*36e5);return null}
+function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!o)return'';const st=my?.st?MYST[my.st]:null,hist=my?.hist||[],id=esc(f.id);
   const amtNow=my?.st==='modbud'?my.counter:my?.st==='vundet'?my.paid:my?.bid;
   let h=`<div class="fmy">`;
-  const lb=my?.st==='vundet'?(inv().lotBuys||[]).find(x=>x.fid===f.id):null;
+  const lb=null;
   if(lb){const cp=lb.cards,ex=cp!=null?lb.dkk-cp:null;h+=`<div class="fmyrow" style="flex-wrap:wrap"><span><b>Betalt i alt ${kr(lb.dkk)}</b>${cp!=null&&ex>0?` <span class="mut">(kort ${kr(cp)} + fragt/gebyr ${kr(ex)})</span>`:` <span class="mut">${lb.cur&&lb.cur!=='DKK'?'('+lb.orig+' '+lb.cur+') ':''}– det er den pris kortene får som indkøbspris</span>`}</span><button class="sm" data-lbfix="${id}">Ret samlet pris</button></div>`}
-  if(st)h+=`<div class="fmyrow"><span class="fbadge" style="--c:${st[1]}">${st[0]}${amtNow?' · '+kr(amtNow):''}</span>${my?.max?`<span class="mut">max ${kr(my.max)}</span>`:''}${f.data?.ends?`<span class="mut">slutter ${esc(f.data.ends)}</span>`:''}${hist.length?`<details class="fhist"><summary>Historik (${hist.length})</summary>${hist.slice().reverse().map(x=>`<div>${esc(x.d)} · ${MYST[x.st]?.[0]||esc(x.st)}${x.amt?` · <b>${kr(x.amt)}</b>`:''}${x.note?` · ${esc(x.note)}`:''}</div>`).join('')}</details>`:''}</div>`;
+  if(false)h+=`<div class="fmyrow"><span class="fbadge" style="--c:${st[1]}">${st[0]}${amtNow?' · '+kr(amtNow):''}</span>${my?.max?`<span class="mut">max ${kr(my.max)}</span>`:''}${f.data?.ends?`<span class="mut">slutter ${esc(f.data.ends)}</span>`:''}${hist.length?`<details class="fhist"><summary>Historik (${hist.length})</summary>${hist.slice().reverse().map(x=>`<div>${esc(x.d)} · ${MYST[x.st]?.[0]||esc(x.st)}${x.amt?` · <b>${kr(x.amt)}</b>`:''}${x.note?` · ${esc(x.note)}`:''}</div>`).join('')}</details>`:''}</div>`;
   if(o){const cur0=/tradera/i.test(f.source)?'SEK':/catawiki/i.test(f.source)?'EUR':'DKK';
     h+=`<div class="fform"><label>Status<select data-mys="${id}">${Object.entries(MYST).map(([k,v])=>`<option value="${k}"${(my?.st||'budt')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
     <label>Beløb<input type="number" inputmode="decimal" data-mya="${id}" placeholder="dit bud / modbud / pris"></label>
@@ -936,7 +964,7 @@ function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!my&&!o)return'';con
 const FX={DKK:1,SEK:0.68,EUR:7.46,NOK:0.64};
 function fundHTML(){const S=scanS(),B=budgetNow();let h='';
   {const F0=INV_F||[],myN=F0.filter(f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt').length,wait=F0.filter(f=>(f.status==='købt'||f.data?.my?.st==='vundet')&&!recvI()[f.id]).length;
-  h+=`<div class="sum"><div style="--c:${B.avail>=0?'#1f9d55':'#d7263d'}"><span class="mut">Kassen</span><b style="color:${B.avail>=0?'#1f9d55':'#d7263d'}">${kr(Math.round(B.avail))}</b><span class="mut">køber du for egne penge, tæller det som indskud</span></div><div style="--c:#c8901a;cursor:pointer" data-ff="my"><span class="mut">Aktive bud</span><b>${INV_F?myN:'…'}</b><span class="mut">se dine bud →</span></div><div style="--c:#7a3cc4;cursor:pointer" data-ff="buy"><span class="mut">Købt, på vej</span><b>${INV_F?wait:'…'}</b><span class="mut">se køb →</span></div></div>`}
+  h+=`<div class="sum ftop"><div style="--c:${B.avail>=0?'#1f9d55':'#d7263d'}"><span class="mut">Kassen</span><b style="color:${B.avail>=0?'#1f9d55':'#d7263d'}">${kr(Math.round(B.avail))}</b><span class="mut">køber du for egne penge, tæller det som indskud</span></div><div style="--c:#c8901a;cursor:pointer" data-ff="my"><span class="mut">Aktive bud</span><b>${INV_F?myN:'…'}</b><span class="mut">se dine bud →</span></div><div style="--c:#7a3cc4;cursor:pointer" data-ff="buy"><span class="mut">Købt, på vej</span><b>${INV_F?wait:'…'}</b><span class="mut">se køb →</span></div></div>`}
   let lbHTML='',setHTML='';{const ym=new Date().toISOString().slice(0,7),lb=(inv().lotBuys||[]).filter(x=>String(x.date).startsWith(ym));if(lb.length)lbHTML=`<details class="binx" style="margin:6px 0 10px"><summary>Køb i ${new Date().toLocaleDateString('da-DK',{month:'long'})} (${lb.length} · ${kr(lb.reduce((t,x)=>t+(x.dkk||0),0))})</summary>${lb.map(x=>`<div style="font-size:13px;margin-top:3px">${esc(x.date)} · ${esc(x.title)} <span class="mut">(${esc(x.src)})</span> · <b>${kr(x.dkk)}</b>${x.cur!=='DKK'&&!x.bank?` <span class="mut">= ${x.orig} ${x.cur} omregnet</span>`:x.bank?' <span class="mut">(beløb fra banken)</span>':''} <button class="sm" data-lbfix="${esc(x.fid)}">Ret beløb</button> <button class="sm" data-lbown="${esc(x.fid)}">${isStart(x.date)?'Startinvestering':x.own?'Egne penge ✓':'Fra kassen'}</button> <button class="sm rm" data-lbdel="${esc(x.fid)}">Fjern</button></div>`).join('')}</details>`}
   setHTML=`<details class="binx" style="margin-top:22px" ${S.topic?'':'open'}><summary>⚙︎ Indstillinger – alarmer og søgninger</summary>
   ${S.topic?`<p><b>Push er sat op.</b> Emne: <code>${esc(S.topic)}</code> <button class="sm" data-fcopy="${esc(S.topic)}">Kopiér</button></p>`:`<p>Alarmer sendes som push via den gratis app <b>ntfy</b>. Tryk på knappen, så laver jeg et hemmeligt emne til dig.</p><button data-fsetup>Opret alarmer</button>`}
@@ -958,65 +986,94 @@ Skriv aldrig til sælgere, byd aldrig og køb aldrig noget. Send højst 10 fund 
   <p class="mut">Regler: Enkeltkort i butikker giver alarm ved mindst 30 % under EU-prisen og mindst 25 kr. sparet (kun kort på dine 1./2. prio-lister og overvågning). DBA-annoncer giver alarm ved Køb eller Byd – uanset kassens størrelse, da du også kan købe for egne penge. Butikker scannes hver 2. time, DBA hver halve time. Max 8 push pr. scanning.</p></details>`;
   h+=`<div class="fadd"><input id="faddUrl" placeholder="Indsæt link til en annonce du har fundet"><input id="faddPrice" placeholder="Pris" inputmode="numeric" style="width:90px"><button data-fadd>Tilføj og vurdér</button><button data-fscan>${FUND_MSG||'↻ Scan nu'}</button></div><p class="mut" style="margin:2px 0 8px;font-size:12.5px">DBA og Vinted vurderes automatisk. Facebook, Tradera m.fl. tjekkes i Chrome.</p>${FADD_MSG?`<p class="mut">${FADD_MSG}</p>`:''}`;
   if(!INV_F){setTimeout(fundKick,0);return h+'<p class="mut">Henter fund …</p>'+setHTML}
-  const isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st;
-  const isMy=f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt';
-  const isBuy=f=>f.status==='købt'||f.data?.my?.st==='vundet';
-  const isLost=f=>MYLOST.includes(f.data?.my?.st)&&!isBuy(f);
-  const fl=INV_F.filter(f=>FUND_F==='my'?isMy(f):FUND_F==='rec'?isRec(f):FUND_F==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':FUND_F==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':FUND_F==='buy'?isBuy(f):FUND_F==='lost'?isLost(f):f.status==='afvist');
-  const cnt=k=>INV_F.filter(f=>k==='my'?isMy(f):k==='rec'?isRec(f):k==='all'?f.status!=='afvist'&&f.data?.ai?.verdict!=='Ikke relevant':k==='deal'?f.kind==='enkeltkort'&&f.status!=='afvist'&&f.status!=='købt':k==='dba'?f.kind==='annonce'&&f.status!=='afvist'&&f.status!=='købt':k==='buy'?isBuy(f):k==='lost'?isLost(f):k==='no'?f.status==='afvist':f.status!=='afvist').length;
-  h+=`<div class="tabs">${[['my','Mine aktive bud'],['rec','Anbefalet'],['all','Alle'],['deal','Kort under pris'],['dba','Annoncer'],['buy','Købt'],['lost','Tabt'],['no','Droppet']].map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l} (${cnt(k)})</button>`).join('')}</div>`;
-  {const q=FUND_Q.trim().toLowerCase();if(q||FUND_SRC||FUND_V){const keep=fl.filter(f=>(!q||[f.title,f.source,f.keyword,f.data?.ai?.sum,f.data?.place,(f.data?.ai?.cards||[]).map(c=>c.navn).join(' ')].join(' ').toLowerCase().includes(q))&&(!FUND_SRC||f.source===FUND_SRC)&&(!FUND_V||(FUND_V==='none'?!f.data?.ai:(f.data?.ai?.verdict||'')===FUND_V)));fl.splice(0,fl.length,...keep)}}
-  {const srcs=[...new Set(INV_F.map(f=>f.source).filter(Boolean))].sort();
-   h+=`<div class="fbar"><input id="fq" data-fq placeholder="🔎 Søg i titel, kort, sted …" value="${esc(FUND_Q)}" style="flex:1;min-width:180px">
-    <select data-fsrc><option value="">Alle kilder</option>${srcs.map(x=>`<option ${x===FUND_SRC?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <select data-fv><option value="">Alle vurderinger</option>${[['Køb','Køb'],['Byd','Byd'],['Tjekkes','Afventer tjek'],['Tjek selv','Tjek selv'],['Spring over','Spring over'],['none','Ikke vurderet']].map(([k,t])=>`<option value="${k}" ${k===FUND_V?'selected':''}>${t}</option>`).join('')}</select>
-    <select data-fsort>${[['rec','Sortér: anbefalede først'],['new','Nyeste først'],['disc','Største rabat'],['value','Højeste værdi'],['plo','Laveste pris'],['phi','Højeste pris'],['ends','Slutter snart']].map(([k,t])=>`<option value="${k}" ${k===FUND_SORT?'selected':''}>${t}</option>`).join('')}</select>
-    <button class="sm" data-ffold>${FUND_ALLOPEN[FUND_F]?'Fold alle sammen':'Fold alle ud'}</button></div><p class="mut" style="margin:0 0 4px;font-size:12.5px">${fl.length} fund${FUND_Q||FUND_SRC||FUND_V?' matcher':''}</p>`}
-  const vr={'Køb':0,'Byd':1};if(FUND_SORT!=='rec'&&FUND_F!=='my'){const val=f=>Number(f.data?.ai?.value)||0,pr=f=>f.price!=null?Number(f.price):null,disc=f=>{const v=val(f),p=pr(f);return v>0&&p!=null?(v-p)/v:-9};
-    const C={new:(a,b)=>new Date(b.created)-new Date(a.created),disc:(a,b)=>disc(b)-disc(a),value:(a,b)=>val(b)-val(a),plo:(a,b)=>(pr(a)??9e9)-(pr(b)??9e9),phi:(a,b)=>(pr(b)??-1)-(pr(a)??-1),ends:(a,b)=>(endsAt(a)?.getTime()??9e15)-(endsAt(b)?.getTime()??9e15)}[FUND_SORT];if(C)fl.sort(C)}
-  else if(FUND_F==='my')fl.sort((a,b)=>(endsAt(a)?.getTime()??9e15)-(endsAt(b)?.getTime()??9e15));else fl.sort((a,b)=>(vr[a.data?.ai?.verdict]??2)-(vr[b.data?.ai?.verdict]??2));if(FUND_FOCUS)fl.sort((a,b)=>(b.id===FUND_FOCUS)-(a.id===FUND_FOCUS));
-  const VC={'Tjekkes':'#7b4fc9','Køb':'#1f9d55','Byd':'#e0a100','Spring over':'#888','Tjek selv':'#3b6fd8','Ikke relevant':'#aaa','Fejl':'#d7263d'};
-  h+=(fl.length?fTabSum(fl):'')+(FUND_F==='buy'?lbHTML:'')+'<div class="frlist">'+fl.slice(0,150).map(f=>{const deal=f.kind==='enkeltkort';const c=f.card_id?invCard(f.card_id):null;const ai=f.data?.ai,open=FUND_ALLOPEN[FUND_F]?!FUND_OPEN[f.id+'_c'+FUND_F]:(FUND_OPEN[f.id+'@'+FUND_F]||f.id===FUND_FOCUS);
-    if(!open)return fRow(f);
-    const VCc=VC[ai?.verdict]||'#888',st=f.data?.my?.st;
-    return`<article class="fcard" style="--vc:${fKey(f).c}">
-    <header class="fch" data-fopen="${esc(f.id)}"><div class="fimg">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="" onerror="this.remove()">`:''}</div>
-      <div class="fct"><h4>${esc(f.title||'')}</h4><div class="fmeta">${esc(f.source)}${f.data?.place?' · '+esc(f.data.place):''} · ${ago(f.created)}${f.data?.ends?' · slutter '+esc(f.data.ends):''}</div>
-      <div class="frchips">${fChips(f)}</div></div>
-      ${(()=>{const K=fKey(f);return`<div class="fkeyh" style="--kc:${K.kc||'var(--ink)'}"><span class="frl">${esc(K.l)}</span><b>${K.v}</b>${K.s?`<span class="frs">${esc(K.s)}</span>`:''}</div>`})()}</header>
-    ${fAI(f)}
-    ${myBlock(f)}${recvBlock(f)}${FUND_BID[f.id]!=null?`<div class="fbid"><label>Bud <input type="number" data-fbidv="${esc(f.id)}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="sm" data-fcopy="${esc(bidText(f))}">Kopiér besked</button><span class="mut">Indsæt beskeden i DBA-chatten og send den selv.</span></div>`:''}
-    <footer class="fact"><a class="btnl fpri" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce</a>${f.kind==='annonce'&&f.status!=='købt'?`<button class="sm" data-fbid="${esc(f.id)}">Skriv bud</button><button class="sm" data-feval="${esc(f.id)}">${FUND_EV[f.id]?'Vurderer …':f.data?.ai?'↻ Vurdér igen':'🔎 Vurdér'}</button><label class="sm btnl" style="cursor:pointer">${FUND_EV[f.id]==='upl'?'Scanner billeder …':'📷 Upload billeder'}<input type="file" accept="image/*" multiple hidden data-fupl="${esc(f.id)}"></label>`:''}${isBuy(f)?`<button class="sm" data-recv="${esc(f.id)}" style="background:#7a3cc4;color:#fff">📦 ${recvI()[f.id]?'Scan flere kort fra pakken':'Modtaget – scan kort'}</button>`:''}<button class="sm" data-myopen="${esc(f.id)}">${f.data?.my?'Opdatér bud':'Registrér bud'}</button>${f.status!=='købt'?`<button class="sm" data-fbought="${esc(f.id)}">Købt</button>`:''}${f.status!=='afvist'?`<button class="sm rm" data-fno="${esc(f.id)}">Drop</button>`:`<button class="sm" data-fyes="${esc(f.id)}">Fortryd</button>`}<button class="sm fclose" data-fopen="${esc(f.id)}">Luk</button></footer></article>`}).join('')+'</div>'+(fl.length?'':'<p class="mut">Ingen fund her endnu.</p>');
+  const L=fLists(),tabs=[['rec','Anbefalet'],['my','Mine bud'],['buy','Købt'],['all','Alle fund'],['arch','Arkiv']];if(!tabs.some(t=>t[0]===FUND_F))FUND_F='rec';
+  let fl=L[FUND_F].slice();
+  h+=`<div class="ftabs">${tabs.map(([k,l])=>`<button data-ff="${k}" class="${FUND_F===k?'on':''}">${l}<i>${L[k].length}</i></button>`).join('')}</div>`;
+  if(FUND_F==='all'||FUND_F==='arch'){const q=FUND_Q.trim().toLowerCase();if(q||FUND_SRC)fl=fl.filter(f=>(!q||[f.title,f.source,f.data?.ai?.sum,f.data?.place,(f.data?.ai?.cards||[]).map(c=>c.navn).join(' ')].join(' ').toLowerCase().includes(q))&&(!FUND_SRC||f.source===FUND_SRC));
+    const srcs=[...new Set(INV_F.map(f=>f.source).filter(Boolean))].sort();
+    h+=`<div class="fbar"><input id="fq" data-fq placeholder="Søg i titel, kort eller sted" value="${esc(FUND_Q)}"><select data-fsrc><option value="">Alle kilder</option>${srcs.map(x=>`<option ${x===FUND_SRC?'selected':''}>${esc(x)}</option>`).join('')}</select><select data-fsort>${[['new','Nyeste først'],['value','Højeste værdi'],['disc','Bedste køb'],['ends','Slutter snart']].map(([k,t])=>`<option value="${k}" ${k===FUND_SORT?'selected':''}>${t}</option>`).join('')}</select></div>`}
+  const val=f=>Number(f.data?.ai?.value)||0,pk=f=>fPriceKr(f),disc=f=>{const v=val(f),p=pk(f);return v>0&&p!=null?(v-p)/v:-9},endT=f=>endsAt(f)?.getTime()??9e15;
+  if(FUND_F==='my')fl.sort((a,b)=>endT(a)-endT(b));
+  else if(FUND_F==='buy')fl.sort((a,b)=>new Date(fBuyDate(b)||b.created)-new Date(fBuyDate(a)||a.created));
+  else if(FUND_F==='rec')fl.sort((a,b)=>({'Køb':0,'Byd':1}[a.data.ai.verdict]-{'Køb':0,'Byd':1}[b.data.ai.verdict])||disc(b)-disc(a));
+  else fl.sort({new:(a,b)=>new Date(b.created)-new Date(a.created),value:(a,b)=>val(b)-val(a),disc:(a,b)=>disc(b)-disc(a),ends:(a,b)=>endT(a)-endT(b)}[FUND_SORT]||((a,b)=>new Date(b.created)-new Date(a.created)));
+  if(FUND_FOCUS)fl.sort((a,b)=>(b.id===FUND_FOCUS)-(a.id===FUND_FOCUS));
+  h+=fTabSum(fl)+(FUND_F==='buy'?lbHTML:'');
+  h+=fl.length?`<div class="frlist">${fl.slice(0,120).map(f=>(FUND_OPEN[f.id]||f.id===FUND_FOCUS)?fCard(f):fRow(f)).join('')}</div>${fl.length>120?`<p class="mut">Viser de første 120 af ${fl.length}.</p>`:''}`:`<div class="fempty">${{rec:'Ingen anbefalinger lige nu. Nye fund vurderes automatisk.',my:'Du har ingen aktive bud.',buy:'Ingen køb endnu.',all:'Ingen fund.',arch:'Arkivet er tomt.'}[FUND_F]}</div>`;
   return h+setHTML}
 
-/* ---- fund-liste: kontekst-afhængigt nøgletal (købt → betalt, bud → dit bud, ellers pris) ---- */
+/* ---- Find & køb: lister, nøgletal og kort ---- */
 const fCur=f=>f.data?.ai?.cur||(/catawiki/i.test(f.source||'')||/catawiki\.com/.test(f.url||'')?'EUR':'DKK');
-const fMoney=(v,cur)=>v==null||v===''?'–':cur==='EUR'?'€'+(Math.round(Number(v)*100)/100).toLocaleString('da-DK'):cur==='SEK'?Math.round(Number(v)).toLocaleString('da-DK')+' SEK':kr(Number(v));
-function fLeft(f){const d=endsAt(f);if(!d)return null;const ms=d-Date.now();if(ms<0)return{t:'sluttet',soon:false};const h=ms/36e5;return{t:h<1?'slutter om '+Math.max(1,Math.round(ms/6e4))+' min':h<48?'slutter om '+Math.round(h)+' t':'slutter '+d.toLocaleDateString('da-DK',{day:'numeric',month:'short'}),soon:h<24}}
-function fKey(f){const my=f.data?.my||{},st=my.st,ai=f.data?.ai||{},cur=fCur(f),p=f.price!=null?Number(f.price):null,buy=f.status==='købt'||st==='vundet';
-  if(buy){const lb=(inv().lotBuys||[]).find(x=>x.fid===f.id),r=recvI()[f.id],paid=lb?kr(lb.dkk):my.paid!=null?fMoney(my.paid,cur):'–';
-    let sub=r?'pakket ud':'på vej';if(r){const rr=recvResult(f.id),stN=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub+=' · solgt '+kr(Math.round(rr.sold));else if(stN)sub+=' · '+stN+' i bunker'}else if(ai.value)sub+=' · værdi ca. '+kr(ai.value);
-    return{l:'Betalt',v:paid,s:sub,c:'#7a3cc4',kc:'#7a3cc4'}}
-  if(MYACT.includes(st)){const bc=my.cur||cur,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),lastAmt=[...(my.hist||[])].reverse().find(x=>x.amt&&x.st===st)?.amt,a=(st==='modbud'?my.counter:my.bid)??lastAmt,out=p!=null&&a!=null&&ai.auction&&p*(FX[cur]||1)>a*(FX[bc]||1);
-    if(a==null)return{l:ai.auction?'Bud nu':'Pris',v:fMoney(p,cur),s:['du har budt',my.max?'din max '+fMoney(my.max,mc):''].filter(Boolean).join(' · '),c:'#c8901a'};
-    return{l:st==='modbud'?'Modbud':'Dit bud',v:fMoney(a,bc),s:[p!=null?(ai.auction?'bud nu ':'pris ')+fMoney(p,cur)+(out?' – overbudt?':''):'',my.max?'max '+fMoney(my.max,mc):''].filter(Boolean).join(' · '),c:'#c8901a',kc:out?'#d7263d':'#c8901a'}}
-  if(MYLOST.includes(st))return{l:MYST[st][0],v:fMoney(my.bid??my.counter,my.cur||cur),s:p!=null?'endte ved '+fMoney(p,cur):'',c:'#9aa0a6'};
-  const VCx={'Køb':'#1f9d55','Byd':'#e0a100','Tjekkes':'#7b4fc9','Tjek selv':'#3b6fd8'};
-  return{l:ai.auction?'Bud nu':'Pris',v:fMoney(p,cur),s:ai.value!=null?'værdi ca. '+kr(ai.value)+(ai.maxBid&&['Køb','Byd'].includes(ai.verdict)?' · byd højst '+kr(ai.maxBid):''):'',c:VCx[ai.verdict]||'#c9c5bb'}}
-function fChips(f){const ai=f.data?.ai,st=f.data?.my?.st,buy=f.status==='købt'||st==='vundet',o=[];const VC={'Tjekkes':'#7b4fc9','Køb':'#1f9d55','Byd':'#c8901a','Spring over':'#8a8f98','Tjek selv':'#3b6fd8','Ikke relevant':'#aaa','Fejl':'#d7263d'};
-  if(buy){o.push(['Købt','#7a3cc4']);o.push(recvI()[f.id]?['Pakket ud','#16a34a']:['På vej','#e0a100'])}
-  else{if(st)o.push([MYST[st]?.[0]||st,MYST[st]?.[1]||'#888']);if(ai?.verdict&&!(st&&ai.verdict!=='Køb'))o.push([ai.needCheck?'Tjekkes':ai.verdict,VC[ai.verdict]||'#888']);else if(!ai)o.push(['Ikke vurderet','#aaa']);if(f.kind==='enkeltkort'&&f.discount)o.push([Math.round(f.discount*100)+' % under','#16a34a'])}
-  if(ai?.img_src==='chrome')o.push(['Tjekket','#0f8b8d']);
+const toKr=(v,cur)=>v==null||v===''||isNaN(Number(v))?null:Number(v)*(FX[cur]||1);
+const fMoney=(v,cur)=>{const k=toKr(v,cur);if(k==null)return'–';return kr(Math.round(k))+(cur&&cur!=='DKK'?` <small>(${cur==='EUR'?'€'+(Math.round(Number(v)*100)/100).toLocaleString('da-DK'):Math.round(v)+' '+cur})</small>`:'')};
+const fPriceKr=f=>f.price!=null?toKr(f.price,fCur(f)):null;
+const fIsBuy=f=>f.status==='købt'||f.data?.my?.st==='vundet';
+const fIsMy=f=>MYACT.includes(f.data?.my?.st)&&!fIsBuy(f);
+const fBuy=f=>(inv().lotBuys||[]).find(x=>x.fid===f.id);
+const fBuyDate=f=>fBuy(f)?.date||null;
+function fLists(){const F=INV_F||[],o={rec:[],my:[],buy:[],all:[],arch:[]};
+  for(const f of F){const st=f.data?.my?.st,v=f.data?.ai?.verdict;
+    if(fIsBuy(f))o.buy.push(f);else if(fIsMy(f))o.my.push(f);else if(MYLOST.includes(st)||st==='droppet'||f.status==='afvist')o.arch.push(f);
+    else{if(['Køb','Byd'].includes(v))o.rec.push(f);if(v!=='Ikke relevant')o.all.push(f)}}
+  return o}
+function fLeft(f){const d=endsAt(f);if(!d)return null;const ms=d-Date.now();if(ms<0)return{t:'sluttet',soon:false,over:true};const h=ms/36e5;return{t:h<1?'slutter om '+Math.max(1,Math.round(ms/6e4))+' min':h<48?'slutter om '+Math.round(h)+' t':'slutter '+d.toLocaleDateString('da-DK',{day:'numeric',month:'short'}),soon:h<24}}
+const SRCC={DBA:['DBA','#0a6ebd'],Vinted:['VIN','#09a5a5'],Catawiki:['CW','#1d3f72'],Tradera:['TR','#e85d1a'],Muse:['FB','#1877f2'],Facebook:['FB','#1877f2'],eBay:['EB','#e53238']};
+function fThumb(f){const c=f.card_id?invCard(f.card_id):null;if(c)return pic(c,'low','loading="lazy"');const sc=SRCC[f.source]||[String(f.source||'?').slice(0,2).toUpperCase(),'#8a8f98'],ph=`<span class="fph" style="--c:${sc[1]}">${sc[0]}</span>`;
+  return f.img?`<img src="${esc(f.img)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.ph" data-ph='${ph}'>`:ph}
+function fKey(f){const my=f.data?.my||{},st=my.st,ai=f.data?.ai||{},cur=fCur(f),bc=my.cur||cur;
+  if(fIsBuy(f)){const lb=fBuy(f),r=recvI()[f.id];let sub=!r&&ai.value?'værdi ca. '+kr(ai.value):'';if(r){const rr=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub='solgt '+kr(Math.round(rr.sold));else if(n)sub=`${n} kort i bunker`}
+    return{l:'Betalt',v:lb?kr(lb.dkk):fMoney(my.paid,bc),s:sub,c:'#7a3cc4'}}
+  if(fIsMy(f)){const last=[...(my.hist||[])].reverse().find(x=>x.amt&&MYACT.includes(x.st))?.amt,a=(st==='modbud'?my.counter:my.bid)??last,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),L=fLeft(f);
+    if(my.max!=null)return{l:'Din max',v:fMoney(my.max,mc),s:[a!=null?(st==='modbud'?'modbud ':'bud ')+fMoney(a,bc):'',L?L.t:''].filter(Boolean).join(' · '),c:'#c8901a',soon:L?.soon};
+    return{l:st==='modbud'?'Modbud':'Dit bud',v:fMoney(a,bc),s:L?L.t:'',c:'#c8901a',soon:L?.soon}}
+  if(MYLOST.includes(st))return{l:MYST[st][0],v:my.max!=null?fMoney(my.max,my.cur||'DKK'):'–',s:my.max!=null?'din max':'',c:'#9aa0a6'};
+  const C={'Køb':'#1f9d55','Byd':'#c8901a','Tjekkes':'#7b4fc9','Tjek selv':'#3b6fd8'}[ai.verdict]||'#c9c5bb';
+  const auc=ai.auction||f.data?.ends||ai.ends;
+  if(['Køb','Byd'].includes(ai.verdict)&&ai.maxBid&&auc)return{l:'Byd højst',v:kr(ai.maxBid),s:[f.price!=null?'bud ved tjek '+fMoney(f.price,cur).replace(/ <small>.*<\/small>/,''):'',ai.value?'værdi ca. '+kr(ai.value):''].filter(Boolean).join(' · '),c:C};
+  if(['Køb','Byd'].includes(ai.verdict))return{l:'Pris',v:fMoney(f.price,cur),s:[ai.maxBid?'byd højst '+kr(ai.maxBid):'',ai.value?'værdi ca. '+kr(ai.value):''].filter(Boolean).join(' · '),c:C};
+  return{l:ai.auction?'Bud ved tjek':'Pris',v:fMoney(f.price,cur),s:ai.value!=null?'værdi ca. '+kr(ai.value):'',c:C}}
+function fChips(f){const ai=f.data?.ai,st=f.data?.my?.st,o=[];const VC={'Tjekkes':'#7b4fc9','Køb':'#1f9d55','Byd':'#c8901a','Spring over':'#8a8f98','Tjek selv':'#3b6fd8','Ikke relevant':'#aaa','Fejl':'#d7263d'};
+  if(fIsBuy(f))o.push(recvI()[f.id]?['Pakket ud','#16a34a']:['På vej','#e0a100']);
+  else if(fIsMy(f))o.push([st==='modbud'?'Modbud':'Budt','#c8901a']);
+  else if(MYLOST.includes(st))o.push([MYST[st][0],'#8a8f98']);
+  else if(ai?.verdict)o.push([ai.needCheck?'Tjekkes':ai.verdict,VC[ai.verdict]||'#888']);
+  else o.push(['Ikke vurderet','#aaa']);
   return o.map(([t,c])=>`<span class="frchip" style="--c:${c}">${esc(t)}</span>`).join('')}
-function fRow(f){const c=f.card_id?invCard(f.card_id):null,K=fKey(f),L=fLeft(f),buy=f.status==='købt'||f.data?.my?.st==='vundet';
-  return`<div class="frow" data-fopen="${esc(f.id)}" style="--ac:${K.c}"><div class="frimg">${c?pic(c,'low','loading="lazy"'):f.img?`<img src="${esc(f.img)}" loading="lazy" alt="" onerror="this.replaceWith('🃏')">`:'🃏'}</div>
-   <div class="frmid"><div class="frt">${esc(f.title||'')}</div><div class="frm"><span class="frsrc">${esc(f.source||'')}</span>${f.data?.place?`<span>${esc(f.data.place)}</span>`:''}<span>${buy?(()=>{const d=(inv().lotBuys||[]).find(x=>x.fid===f.id)?.date;return'købt '+(d?new Date(d).toLocaleDateString('da-DK',{day:'numeric',month:'short'}):ago(f.created))})():ago(f.created)}</span>${L&&!buy?`<span class="${L.soon?'frsoon':''}">${L.t}</span>`:''}</div><div class="frchips">${fChips(f)}</div></div>
-   <div class="frkey" style="--kc:${K.kc||'var(--ink)'}"><span class="frl">${esc(K.l)}</span><b>${K.v}</b>${K.s?`<span class="frs">${esc(K.s)}</span>`:''}</div></div>`}
-function fTabSum(F){if(FUND_F==='my'){const L=F,soon=L.filter(f=>fLeft(f)?.soon).length,kkr=L.reduce((t,f)=>{const my=f.data.my,a=my.st==='modbud'?my.counter:my.bid;return t+(a?a*(FX[fCur(f)]||1):0)},0);
-    return`<div class="frsum"><div><span>Aktive bud</span><b>${L.length}</b></div><div><span>Budt i alt</span><b>${kr(Math.round(kkr))}</b></div><div><span>Slutter inden for 24 t</span><b style="color:${soon?'#d7263d':'inherit'}">${soon}</b></div></div>`}
-  if(FUND_F==='buy'){const lb=inv().lotBuys||[],paid=F.reduce((t,f)=>t+((lb.find(x=>x.fid===f.id)?.dkk)||0),0),done=F.filter(f=>recvI()[f.id]).length,sold=F.reduce((t,f)=>t+(recvResult(f.id)?.sold||0),0);
-    return`<div class="frsum"><div><span>Køb</span><b>${F.length}</b></div><div><span>Betalt i alt</span><b>${kr(Math.round(paid))}</b></div><div><span>Pakket ud / på vej</span><b>${done} / ${F.length-done}</b></div><div><span>Solgt indtil nu</span><b style="color:#1f9d55">${kr(Math.round(sold))}</b></div></div>`}
-  if(FUND_F==='rec'){const k=F.filter(f=>f.data?.ai?.verdict==='Køb').length;return`<div class="frsum"><div><span>Anbefalet</span><b>${F.length}</b></div><div><span>Køb</span><b style="color:#1f9d55">${k}</b></div><div><span>Byd</span><b style="color:#c8901a">${F.length-k}</b></div></div>`}
+function fHead(f,open){const K=fKey(f),L=fLeft(f),buy=fIsBuy(f),bd=fBuyDate(f);
+  return`<div class="frimg">${fThumb(f)}</div>
+   <div class="frmid"><div class="frt">${esc(f.title||'')}</div><div class="frm"><span class="frsrc">${esc(f.source==='Muse'?'Facebook':f.source||'')}</span>${f.data?.place?`<span>${esc(f.data.place)}</span>`:''}<span>${buy&&bd?'købt '+new Date(bd).toLocaleDateString('da-DK',{day:'numeric',month:'short'}):ago(f.created)}</span>${L&&!buy&&!fIsMy(f)&&!L.over?`<span class="${L.soon?'frsoon':''}">${L.t}</span>`:''}</div><div class="frchips">${fChips(f)}</div></div>
+   <div class="frkey"><span class="frl">${esc(K.l)}</span><b style="color:${K.c==='#c9c5bb'?'var(--ink)':K.c}">${K.v}</b>${K.s?`<span class="frs${K.soon?' frsoon':''}">${K.s}</span>`:''}</div>`}
+function fRow(f){return`<div class="frow" data-fopen="${esc(f.id)}" style="--ac:${fKey(f).c}">${fHead(f)}</div>`}
+function fCard(f){const ai=f.data?.ai||{},my=f.data?.my,id=esc(f.id),buy=fIsBuy(f),bid=fIsMy(f),K=fKey(f),cur=fCur(f);
+  let h=`<article class="fcard2" style="--ac:${K.c}"><div class="frow fopenh" data-fopen="${id}">${fHead(f,true)}</div><div class="fbody">`;
+  // status-panel
+  if(buy){const lb=fBuy(f),r=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;
+    h+=`<div class="fpanel"><div class="fpgrid"><div><span>Betalt i alt</span><b>${lb?kr(lb.dkk):fMoney(my?.paid,cur)}</b>${lb?.cards!=null&&lb.dkk>lb.cards?`<em>kort ${kr(lb.cards)} + fragt ${kr(lb.dkk-lb.cards)}</em>`:''}</div>
+      ${r?`<div><span>Til mappen</span><b>${r.binder.length} kort</b><em>${kr(r.binVal)}</em></div><div><span>Til salg</span><b>${r.saleN} kort</b><em>${n?n+' i bunker':'solgt '+kr(Math.round(r.sold||0))}</em></div>`:`<div><span>Status</span><b>På vej</b><em>scan kortene når pakken kommer</em></div>`}</div>
+      <div class="fpact"><button class="fbtn fbtn-p" data-recv="${id}">📦 ${r?'Scan flere kort':'Pakken er kommet – scan kort'}</button><button class="fbtn" data-lbfix="${id}">Ret pris</button></div></div>`}
+  else if(bid){const last=[...(my.hist||[])].reverse().find(x=>x.amt)?.amt,a=my.bid??my.counter??last,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),L=fLeft(f);
+    h+=`<div class="fpanel"><div class="fpgrid"><div><span>Din max</span><b>${my.max!=null?fMoney(my.max,mc):'–'}</b></div><div><span>Dit bud</span><b>${a!=null?fMoney(a,my.cur||cur):'–'}</b></div><div><span>Slutter</span><b class="${L?.soon?'frsoon':''}">${L?L.t.replace('slutter ',''):esc(f.data?.ends||ai.ends||'–')}</b></div></div>
+      <div class="fpact"><button class="fbtn fbtn-p" data-myquick="vundet" data-fid="${id}">Jeg vandt</button><button class="fbtn" data-myquick="overbudt" data-fid="${id}">Overbudt / tabt</button><button class="fbtn" data-myopen="${id}">Ret bud</button></div></div>`}
+  // vurdering
+  if(ai.error)h+=`<p class="fwarn">Vurdering fejlede: ${esc(ai.error)}</p>`;
+  else if(ai.verdict&&ai.verdict!=='Ikke relevant'){const stat=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+    h+=`<div class="fsec"><div class="fsech">Vurdering ${ai.img_src==='chrome'?'<span class="frchip" style="--c:#0f8b8d">alle billeder tjekket</span>':ai.needCheck?'<span class="frchip" style="--c:#7b4fc9">afventer tjek</span>':''}</div>
+      <div class="fpgrid">${ai.muse&&ai.lo?stat('Værdi',`${kr(ai.lo)}–${kr(ai.hi)}`):ai.value?stat('Værdi','ca. '+kr(ai.value)):''}${ai.maxBid?stat(ai.auction||f.data?.ends||ai.ends?'Byd højst':'Maks pris',kr(ai.maxBid),'#1f9d55'):''}${ai.ship!=null?stat('Fragt',kr(toKr(ai.ship,'DKK'))):''}</div>
+      ${ai.vurd||ai.sum?`<p class="ftxt2">${esc(ai.vurd||ai.sum)}</p>`:''}
+      ${(()=>{const cs=(ai.cards||[]).filter(c=>c.pris!=null).sort((x,y)=>y.pris*y.antal-x.pris*x.antal);return cs.length?`<div class="fcards2">${cs.slice(0,8).map(c=>`<span>${esc(c.navn)}${c.antal>1?' ×'+c.antal:''} <b>${kr(c.pris)}</b></span>`).join('')}</div>`:''})()}
+      ${(()=>{const fl=[].concat(ai.flag||[]).filter(Boolean);return fl.length?`<details class="fmore2"><summary>${fl.length} ${fl.length>1?'forbehold':'forbehold'}</summary><ul>${fl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''})()}</div>`}
+  h+=myBlock(f);
+  if(FUND_BID[f.id]!=null)h+=`<div class="fpanel"><label>Bud <input type="number" data-fbidv="${id}" value="${FUND_BID[f.id]}"> kr</label><textarea rows="3" readonly>${esc(bidText(f))}</textarea><button class="fbtn" data-fcopy="${esc(bidText(f))}">Kopiér besked</button></div>`;
+  // handlinger
+  h+=`<div class="fact2"><a class="fbtn fbtn-d" href="${esc(f.url)}" target="_blank" rel="noopener">Åbn annonce ↗</a>${!buy&&!bid?`<button class="fbtn" data-myopen="${id}">Jeg har budt</button><button class="fbtn" data-fbought="${id}">Købt</button>`:''}
+    <details class="fmenu"><summary class="fbtn">Mere</summary><div>${f.kind==='annonce'&&!buy?`<button data-feval="${id}">${FUND_EV[f.id]?'Vurderer …':'↻ Vurdér igen'}</button><label>${FUND_EV[f.id]==='upl'?'Scanner …':'📷 Upload billeder'}<input type="file" accept="image/*" multiple hidden data-fupl="${id}"></label>${f.source==='DBA'?`<button data-fbid="${id}">Skriv bud til sælger</button>`:''}`:''}${f.status!=='afvist'?`<button data-fno="${id}">Drop fundet</button>`:`<button data-fyes="${id}">Fortryd drop</button>`}</div></details>
+    <button class="fbtn fclose2" data-fopen="${id}">Luk</button></div></div></article>`;
+  return h}
+function fTabSum(F){if(!F.length)return'';const box=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+  if(FUND_F==='my'){const soon=F.filter(f=>fLeft(f)?.soon).length,mx=F.reduce((t,f)=>{const my=f.data.my,ai=f.data.ai||{},mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':fCur(f));return t+(toKr(my.max,mc)||0)},0);
+    return`<div class="frsum">${box('Aktive bud',F.length)}${box('Max i alt',kr(Math.round(mx)))}${box('Slutter inden for et døgn',soon,soon?'#d7263d':'')}</div>`}
+  if(FUND_F==='buy'){const paid=F.reduce((t,f)=>t+(fBuy(f)?.dkk||0),0),done=F.filter(f=>recvI()[f.id]).length,sold=F.reduce((t,f)=>t+(recvResult(f.id)?.sold||0),0);
+    return`<div class="frsum">${box('Betalt i alt',kr(Math.round(paid)))}${box('På vej',F.length-done)}${box('Pakket ud',done)}${box('Solgt',kr(Math.round(sold)),'#1f9d55')}</div>`}
   return''}
 async function fundRefresh(){await fundLoad();invRender()}
 
@@ -1852,7 +1909,12 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(b=g('[data-fintake]')){e.stopPropagation();const a=new Uint8Array(12);crypto.getRandomValues(a);scanS().intake=[...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20);save();await pushSync?.();invRender();return}
   if(b=g('[data-fcopy]')){e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.fcopy);b.textContent='Kopieret ✓'}catch(_){b.textContent='Kunne ikke kopiere'}return}
   if(g('[data-ftest]')){e.stopPropagation();const bt=g('[data-ftest]');bt.textContent='Sender …';queueSync&&await pushSync?.();try{const r=await fetch(FN_SCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,test:true})});const j=await r.json();bt.textContent=j.pushed?'Sendt ✓ – tjek telefonen':/quota|429/.test(j.err||'')?'Blokeret af ntfy – se trin herunder':'Kunne ikke sende: '+(j.err||'ukendt fejl').slice(0,80);FUND_NTFY=j}catch(_){bt.textContent='Fejl'}return}
-  if(b=g('[data-fopen]')){e.stopPropagation();const id=b.dataset.fopen;if(FUND_ALLOPEN[FUND_F])FUND_OPEN[id+'_c'+FUND_F]=!FUND_OPEN[id+'_c'+FUND_F];else{const k=id+'@'+FUND_F;FUND_OPEN[k]=!(FUND_OPEN[k]||id===FUND_FOCUS);if(id===FUND_FOCUS)FUND_FOCUS=null}invRender();return}
+  if(b=g('[data-fopen]')){if(t.closest('a,button:not([data-fopen]),input,select,label,summary'))return;e.stopPropagation();const id=b.dataset.fopen;FUND_OPEN[id]=!(FUND_OPEN[id]||id===FUND_FOCUS);if(id===FUND_FOCUS)FUND_FOCUS=null;invRender();return}
+  if(b=g('[data-myquick]')){e.stopPropagation();const id=b.dataset.fid,st=b.dataset.myquick,f=INV_F.find(x=>x.id===id);if(!f)return;const old=f.data?.my||{},cur=old.cur||fCur(f);
+    let paid=null;if(st==='vundet'){const guess=toKr(old.bid??old.max,cur);const v=prompt('Tillykke! Hvad kostede det i alt i danske kr – inkl. fragt og gebyrer?',guess?Math.round(guess):'');if(v==null)return;paid=Math.round(Number(String(v).replace(',','.')));if(!(paid>0))return}
+    const my={...old,st,hist:[...(old.hist||[]),{d:new Date().toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),st,amt:paid,note:''}]};if(paid){my.paid=paid;my.cur='DKK'}
+    f.data={...(f.data||{}),my};try{await rpc('kort_find_my',{tok:TOKEN,fid:id,my})}catch(_){alert('Kunne ikke gemme – prøv igen.');return}
+    if(paid){const I=inv(),cash=kasse().cash,own=confirm(`Købt for ${kr(paid)}.\n\nKassen har ${kr(Math.round(cash))}.\n\nOK = betalt med egne penge (tæller som indskud)\nAnnullér = betalt fra kassen`);I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==id);I.lotBuys.push({fid:id,title:f.title||'',src:f.source||'',date:new Date().toISOString().slice(0,10),dkk:paid,orig:paid,cur:'DKK',own});save();setSt(id,'købt')}else invRender();return}
   if(g('[data-ffold]')){e.stopPropagation();FUND_ALLOPEN[FUND_F]=!FUND_ALLOPEN[FUND_F];for(const k of Object.keys(FUND_OPEN))if(k.endsWith('_c'+FUND_F)||k.endsWith('@'+FUND_F))delete FUND_OPEN[k];invRender();return}
   if(g('[data-fadd]')){e.stopPropagation();const url=($('#faddUrl')?.value||'').trim(),pr=($('#faddPrice')?.value||'').trim();if(!/https?:\/\//.test(url)){FADD_MSG='Indsæt et link, der starter med https://';invRender();return}
     FADD_MSG='Henter og vurderer annoncen … (op til et minut)';invRender();
