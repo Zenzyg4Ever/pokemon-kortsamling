@@ -682,7 +682,8 @@ document.addEventListener('change',e=>{if(e.target.dataset?.ltype==null)return;e
 /* ---- mapper (binder view) ---- */
 const BIN_N=1025,BIN_PER=480,BIN_SIDE=12;
 let haveView='binder',binOpen={};
-const BIN_IDX=(()=>{const m={};let k=0;for(const[a,b]of GENS){if(a>BIN_N)break;k=Math.ceil(k/BIN_SIDE)*BIN_SIDE;if(Math.floor(k/BIN_SIDE)%2===1)k+=BIN_SIDE;for(let d=a;d<=Math.min(b,BIN_N);d++)m[d]=k++}return m})();
+const GEN_MAPPE={1:1,152:1,252:1,387:2,494:2,650:2,722:2,810:3,906:3,1026:3};
+const BIN_IDX=(()=>{const m={};let k=0;for(const[a,b]of GENS){if(a>BIN_N)break;const mp=GEN_MAPPE[a]||3;if(k<(mp-1)*BIN_PER)k=(mp-1)*BIN_PER;k=Math.ceil(k/BIN_SIDE)*BIN_SIDE;if(Math.floor(k/BIN_SIDE)%2===1)k+=BIN_SIDE;for(let d=a;d<=Math.min(b,BIN_N);d++)m[d]=k++}return m})();
 const binPos=d=>{const i=BIN_IDX[d]??d-1,q=i%BIN_SIDE;return{m:Math.floor(i/BIN_PER)+1,s:Math.floor(i%BIN_PER/BIN_SIDE)+1,p:q+1,r:Math.floor(q/4)+1,c:q%4+1}};
 const binTxt=d=>{const p=binPos(d);return`Mappe ${p.m} · side ${p.s} · plads ${p.p}`};
 const ART=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${d}.png`;
@@ -730,7 +731,7 @@ function binderHTML(ro){
   <select data-bf="gen">${o('','Alle generationer',BF.gen)}${GENS.filter(([a])=>a<=BIN_N).map(([a,,g])=>o(String(a),g,BF.gen)).join('')}</select>
   ${!ro&&!KID?`<label class="bfp"><input type="checkbox" data-bf="price"${store.binPrice?' checked':''}> Vis priser</label>`:''}
   ${filt||BF.gen?'<button data-bfreset>Nulstil</button>':''}</div>
-  <p class="mut" style="margin:0 0 6px">${filt?'Filtreret visning – kun de kort, der passer, vises.':'Samme rækkefølge som de fysiske mapper: 12 kort pr. side (3 rækker à 4), 480 kort pr. mappe, og hver generation starter på plads 1 på en højreside (ulige side). Plads 1–4 er øverste række. Kort I har, står på deres plads – resten er placeholders.'}</p>`;
+  <p class="mut" style="margin:0 0 6px">${filt?'Filtreret visning – kun de kort, der passer, vises.':'Samme rækkefølge som de fysiske mapper: 12 kort pr. side (3 rækker à 4), 480 kort pr. mappe, og hver generation starter på plads 1 på en højreside (ulige side). Kanto–Hoenn i mappe 1, Sinnoh–Alola i mappe 2, Galar–Paldea i mappe 3. Plads 1–4 er øverste række. Kort I har, står på deres plads – resten er placeholders.'}</p>`;
   let any=false;
   for(const[a,b0,g]of GENS){if(a>BIN_N)continue;if(BF.gen&&String(a)!==BF.gen)continue;const b=Math.min(b0,BIN_N),r=[];for(let d=a;d<=b;d++)r.push(d);
     const rs=filt?r.filter(slotOK):r,ex=r.flatMap(d=>extra[d]||[]).filter(filt?exOK:()=>true),own=r.filter(d=>slot[d]).length,p=binPos(a);
