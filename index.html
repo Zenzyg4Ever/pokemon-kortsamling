@@ -680,10 +680,11 @@ document.addEventListener('click',e=>{if(KID)return;const t=e.target;
 document.addEventListener('change',e=>{if(e.target.dataset?.ltype==null)return;e.stopPropagation();listType=e.target.value;const y=scrollY;showList();scrollTo(0,y)},true);
 
 /* ---- mapper (binder view) ---- */
-const BIN_N=1025,BIN_PER=480,BIN_SIDE=16;
+const BIN_N=1025,BIN_PER=480,BIN_SIDE=12;
 let haveView='binder',binOpen={};
-const BIN_IDX=(()=>{const m={};let k=0;for(const[a,b]of GENS){if(a>BIN_N)break;k=Math.ceil(k/4)*4;for(let d=a;d<=Math.min(b,BIN_N);d++)m[d]=k++}return m})();
-const binPos=d=>{const i=BIN_IDX[d]??d-1;return{m:Math.floor(i/BIN_PER)+1,s:Math.floor(i%BIN_PER/BIN_SIDE)+1}};
+const BIN_IDX=(()=>{const m={};let k=0;for(const[a,b]of GENS){if(a>BIN_N)break;k=Math.ceil(k/BIN_SIDE)*BIN_SIDE;if(Math.floor(k/BIN_SIDE)%2===1)k+=BIN_SIDE;for(let d=a;d<=Math.min(b,BIN_N);d++)m[d]=k++}return m})();
+const binPos=d=>{const i=BIN_IDX[d]??d-1,q=i%BIN_SIDE;return{m:Math.floor(i/BIN_PER)+1,s:Math.floor(i%BIN_PER/BIN_SIDE)+1,p:q+1,r:Math.floor(q/4)+1,c:q%4+1}};
+const binTxt=d=>{const p=binPos(d);return`Mappe ${p.m} · side ${p.s} · plads ${p.p}`};
 const ART=d=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${d}.png`;
 const BPRI={dream:0,p2:1,fill:2};
 function binderData(){
@@ -701,7 +702,7 @@ let BF={own:'all',st:'all',gen:'',q:'',type:''};
 const showP=ro=>!ro&&!KID&&store.binPrice;
 const wishOf=d=>{const h=store.heart?.[d];if(h&&store.items[h]&&!store.items[h].own)return{id:h,...store.items[h]};let w=null;for(const[id,x]of Object.entries(store.items))if(x.dex==d&&!x.own&&(x.cat==='dream'||x.cat==='p2')&&(!w||(BPRI[x.cat]<BPRI[w.cat])))w={id,...x};return w};
 const pTag=k=>k!=null?`<span class="bp">ca. ${kr(k)}</span>`:'';
-function binTile(d,x,ro,nm){const ps=binPos(d),pos=`Mappe ${ps.m} · side ${ps.s}`,sp=showP(ro);
+function binTile(d,x,ro,nm){const pos=binTxt(d),sp=showP(ro);
   if(!x){const w=sp?wishOf(d):null;return `<div class="bs ph"><div class="bimg"><img src="${ART(d)}" loading="lazy" alt=""></div><b>${esc(nm)}</b><span class="mut">${d}/1025</span>${ro?'':`<button class="binadd" data-binadd="${d}" title="Tilføj et kort, I har">+</button>`}${w&&krOf(w.p)!=null?`<span class="bp mut" title="${esc(w.n+' · '+(w.set||''))}">Ønske: ca. ${kr(krOf(w.p))}</span>`:''}<i>${pos}</i></div>`}
   const col=x.owner?PCOL[x.owner]:'var(--have)';
   return `<div class="bs got" style="border-color:${col}"><div class="bimg${vcls(x)}">${pic(x,'low',`data-zoom="${esc(x.id)}" loading="lazy"`)||'<div class="ph">Intet billede</div>'}</div><b>${esc(nm)}</b><span class="mut">#${d}/1025 · ${esc(x.set||'')}</span><span class="tg" style="background:${col}">✓ ${esc(ownerTxt(x))}</span>${varTag(x)}${sp?pTag(krOf(x.p)):''}${ro?'':ownSel(x)+varSel(x)+`<div class="bbtn"><button class="sm" data-binswap="${esc(x.id)}">⇄ Skift</button><button class="sm rm" data-binrm="${esc(x.id)}">✕ Fjern</button></div>`}<i>${pos}</i></div>`}
@@ -729,7 +730,7 @@ function binderHTML(ro){
   <select data-bf="gen">${o('','Alle generationer',BF.gen)}${GENS.filter(([a])=>a<=BIN_N).map(([a,,g])=>o(String(a),g,BF.gen)).join('')}</select>
   ${!ro&&!KID?`<label class="bfp"><input type="checkbox" data-bf="price"${store.binPrice?' checked':''}> Vis priser</label>`:''}
   ${filt||BF.gen?'<button data-bfreset>Nulstil</button>':''}</div>
-  <p class="mut" style="margin:0 0 6px">${filt?'Filtreret visning – kun de kort, der passer, vises.':'Samme rækkefølge som de fysiske mapper: 4 kort pr. række, 480 kort pr. mappe, og hver generation starter øverst til venstre. Kort I har, står på deres plads – resten er placeholders.'}</p>`;
+  <p class="mut" style="margin:0 0 6px">${filt?'Filtreret visning – kun de kort, der passer, vises.':'Samme rækkefølge som de fysiske mapper: 12 kort pr. side (3 rækker à 4), 480 kort pr. mappe, og hver generation starter på plads 1 på en højreside (ulige side). Plads 1–4 er øverste række. Kort I har, står på deres plads – resten er placeholders.'}</p>`;
   let any=false;
   for(const[a,b0,g]of GENS){if(a>BIN_N)continue;if(BF.gen&&String(a)!==BF.gen)continue;const b=Math.min(b0,BIN_N),r=[];for(let d=a;d<=b;d++)r.push(d);
     const rs=filt?r.filter(slotOK):r,ex=r.flatMap(d=>extra[d]||[]).filter(filt?exOK:()=>true),own=r.filter(d=>slot[d]).length,p=binPos(a);
@@ -1694,7 +1695,7 @@ function scanShoot(same){const v=$('#scanov video'),g=scanGuide();if(!g)return;c
   const el=$('#scanov .scg');if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),350)}try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}scanBeep('shot');
   scanSave();scanPump();scanList()}
 async function scanPost(body){const r=await fetch(FN_CSCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,...body})});return r.json().catch(()=>({ok:false,error:'HTTP '+r.status}))}
-function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(row.fv!=null)j={...j,v:row.fv==='normal'?'':row.fv};if(j.ok){row.st='ok';row.r={id:j.id,n:j.n,no:j.no,set:j.set,setId:j.setId,img:j.img,dex:j.dex,cat:j.cat};row.how=j.how;row.v=row.fv!=null?(row.fv==='normal'?'':row.fv):(row.v??j.v??'');row.cond=row.cond||j.cond||'NM';row.lang=row.lang||j.lang||'en';row.alts=j.alts||[];row.read=j.read;row.why=''}
+function scanApply(row,j){row.u=j.usage||row.u;row.cv=2;if(j.auth&&!row.auth?.checked){row.auth=j.auth;if(row.big)try{idb.set('scan:big:'+row.k,row.big)}catch(e){}}if(row.fv!=null)j={...j,v:row.fv==='normal'?'':row.fv};if(j.ok){row.st='ok';row.r={id:j.id,n:j.n,no:j.no,set:j.set,setId:j.setId,img:j.img,dex:j.dex,cat:j.cat};row.how=j.how;row.v=row.fv!=null?(row.fv==='normal'?'':row.fv):(row.v??j.v??'');row.cond=row.cond||j.cond||'NM';row.lang=row.lang||j.lang||'en';row.alts=j.alts||[];row.read=j.read;row.why=''}
   else if(j.none){row.st='none'}else if(j.energy){row.st='energy';row.why=j.n||'basis-energi'}
   else{row.st=j.error?'err':'bad';row.why=j.why||j.error||'ikke genkendt';row.alts=j.alts||row.alts||[];row.read=j.read||row.read;if(j.v!=null&&row.v==null)row.v=j.v;if(j.cond&&!row.cond)row.cond=j.cond;if(j.lang&&!row.lang)row.lang=j.lang}}
 async function scanRetry(auto){const rows=scanBad().filter(r=>!scanIn(r)&&(!auto||r.rt!==2));if(!rows.length){if(!auto)alert('Ingen ikke-fundne kort at prøve igen');return}
@@ -1704,14 +1705,14 @@ async function scanRetry(auto){const rows=scanBad().filter(r=>!scanIn(r)&&(!auto
     if(st)st.textContent=`Prøver ikke-fundne igen … ${n} fundet`;scanSave();scanList()}};
   await Promise.all([one(),one(),one()]);scanPump();scanSave();scanList();if(st)st.textContent=`${n} af ${rows.length} ikke-fundne kort fundet nu`+(scanBad().length?' – resten kan rettes med "Forkert?"':'')}
 async function scanPump(){while(SCAN.busy<SC_PAR){const row=SCAN.rows.slice().reverse().find(r=>r.st==='wait'&&r.big);if(!row)break;row.st='run';SCAN.busy++;
-  (async()=>{try{const j=await scanPost({img:row.big});scanApply(row,j);if(row.st==='ok'||row.st==='energy')delete row.big}catch(e){row.st='err';row.why='netværksfejl – tryk Prøv igen'}SCAN.busy--;
+  (async()=>{try{const j=await scanPost({img:row.big});scanApply(row,j);if((row.st==='ok'||row.st==='energy')&&!row.auth)delete row.big}catch(e){row.st='err';row.why='netværksfejl – tryk Prøv igen'}SCAN.busy--;
     if(row.st==='none'){SCAN.rows=SCAN.rows.filter(r=>r!==row);bkDrop(row)}else if(row.st==='bad'||row.st==='err')scanBeep('bad');scanSave();scanList();scanPump()})()}}
 const VOPT=v=>['','holo','reverse','pokeball','masterball','1st'].map(x=>`<option value="${x}" ${(v||'')===x?'selected':''}>${x===''?'normal':VARL[x]||x}</option>`).join('');
 const COPT=c=>['NM','EX','GD','LP','PL','PO'].map(x=>`<option value="${x}" ${c===x?'selected':''}>${x} · ${COND_CT[x]}</option>`).join('');
 function scanRowHTML(r){const a=r.r||{};const st=r.st==='ok'?`${scanIn(r)?'<span class="mut">[importeret]</span> ':''}<span class="okc">✓ ${esc(a.n)} · ${esc(a.set)} #${esc(a.no)}</span>${scanPileTag(r)}${r.how&&r.how!=='nummer'?` <span class="mut">(${r.how==='motiv'?'genkendt på motiv – tjek':r.how==='tekst'?'rettet':'nummer + motiv'})</span>`:''}`
   :r.st==='wait'||r.st==='run'?'<span class="mut">⏳ aflæser …</span>':r.st==='energy'?`<span class="mut">⚡ ${esc(r.why)} – tælles ikke med</span>`:`<span class="bad">⚠︎ ${esc(r.why||'ikke genkendt')}</span>${r.read?.navn?` <span class="mut">(læst: ${esc(r.read.navn)} ${esc(r.read.nummer||'')})</span>`:''}`;
   const fix=SCAN.fix===r.k||r.st==='bad'||r.st==='err';
-  return`<div class="scr" data-sk="${r.k}"><img src="${r.t}" alt="">${a.img?`<img src="${esc(a.img)}/low.webp" alt="">`:''}<div class="i"><div>${r.bk?`<span class="bkt">B${r.bk}·${r.bp}</span> `:''}${st}</div>${r.dup&&!scanIn(r)?'<div class="mut">Samme kort som det forrige – har du to, er det fint; ellers tryk Slet</div>':''}
+  return`<div class="scr" data-sk="${r.k}"><img src="${r.t}" alt="">${a.img?`<img src="${esc(a.img)}/low.webp" alt="">`:''}<div class="i"><div>${r.bk?`<span class="bkt">B${r.bk}·${r.bp}</span> `:''}${st}</div>${authBox(r,'scan')}${r.dup&&!scanIn(r)?'<div class="mut">Samme kort som det forrige – har du to, er det fint; ellers tryk Slet</div>':''}
   ${r.st==='ok'||r.st==='bad'?`<div style="margin-top:3px"><select data-scv>${VOPT(r.v)}</select> <select data-scc>${COPT(r.cond||'NM')}</select> ${r.lang&&r.lang!=='en'?`<span class="mut">sprog: ${esc(r.lang)}</span> `:''}<button data-scfix>${fix?'Skjul':'Forkert?'}</button> <button data-scdel>Slet</button></div>`:r.st==='err'?`<div><button data-scretry>Prøv igen</button> <button data-scdel>Slet</button></div>`:r.st==='energy'?`<div><button data-scdel>Slet</button></div>`:''}
   ${fix&&r.st!=='energy'&&r.st!=='wait'&&r.st!=='run'?`<div style="margin-top:4px">${r.alts?.length?`<div class="mut">Tryk på det rigtige kort:</div><div class="alts">${r.alts.map(x=>x.img?`<img src="${esc(x.img)}/low.webp" title="${esc(x.set+' #'+x.no)}" data-scpick="${esc(x.id)}">`:'').join('')}</div>`:''}
     <div class="mut" style="margin-top:6px">Søg selv – udfyld et eller flere felter:</div><div style="margin-top:2px;display:flex;gap:4px;flex-wrap:wrap"><input data-scqn placeholder="Navn, fx Clefairy" value="${esc(r.read?.navn||'')}" style="flex:1;min-width:110px"><input data-scqs placeholder="Sæt eller kode, fx Base / MEW" style="width:120px"><input data-scqno placeholder="Nr, fx 5/102" value="${esc(r.read?.nummer||'')}" style="width:80px"><button data-scfind>Søg</button></div>
@@ -1772,7 +1773,7 @@ const recvWho=w=>w.length?'på '+w.map(k=>PEOPLE[k]+'s').join(' og ')+' ønskeli
 function recvMV(o){const l={id:o.id,v:o.v||'',cond:o.cond||'NM'};const r=lotRef(l);if(r!=null)return r;const p=store.items[o.id]?.p||DET[o.id]?.p;return krOf(p)}
 function recvCost(fid){const b=(inv().lotBuys||[]).find(x=>x.fid===fid);return b?b.dkk:null}   // den reelle købspris (også for startinvesteringen) – bruges til kortenes indkøbspris
 function recvDecide(){const R=RECV,bd=binderData().slot,by={};
-  R.rows.forEach(x=>{x.mv=recvMV(x);x.rk=x.dex&&x.dex<=BIN_N?recvRank(x.id,x.dex):{s:0,who:[]};if(x.dex&&x.dex<=BIN_N)(by[x.dex]=by[x.dex]||[]).push(x);else{x.to='salg';x.why='Ikke en Pokémon i mapperne (fx trainer eller energi)'}});
+  R.rows.forEach(x=>{x.mv=recvMV(x);if(authBad(x)){x.to='salg';x.why=x.auth.st==='falsk'?'Sandsynligvis FALSK – lægges i bunke X':'Ægtheden skal tjekkes – lægges i bunke X';return}x.rk=x.dex&&x.dex<=BIN_N?recvRank(x.id,x.dex):{s:0,who:[]};if(x.dex&&x.dex<=BIN_N)(by[x.dex]=by[x.dex]||[]).push(x);else{x.to='salg';x.why='Ikke en Pokémon i mapperne (fx trainer eller energi)'}});
   for(const d in by){const L=by[d].sort((a,b)=>b.rk.s-a.rk.s||(b.mv||0)-(a.mv||0)),cur=bd[d],best=L[0];
     if(!cur){best.to='mappe';best.why='Ny Pokémon – mangler i mappen'+(best.rk.who.length?' · '+recvWho(best.rk.who):'');}
     else{const cr=recvRank(cur.id,+d);best.cur={id:cur.id,n:cur.n,set:cur.set,img:cur.img,v:cur.v||'',rk:cr};
@@ -1784,7 +1785,7 @@ async function recvStart(fid){const f=(INV_F||[]).find(x=>x.id===fid);await scan
 async function recvReview(){const R=SCAN.recv;if(!R)return;const rows=scanOK().filter(r=>(r.at||0)>=R.start);
   if(!rows.length){alert('Ingen genkendte kort fra denne modtagelse endnu.');return}
   if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst. Sortér de ${rows.length} færdige nu?`))return;
-  RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at,bk:r.bk,bp:r.bp}))};
+  RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at,bk:r.bk,bp:r.bp,auth:r.auth}))};
   recvDraw('Henter priser …');const ids=[...new Set(RECV.rows.map(x=>x.id))].filter(id=>!DET[id]?.p);
   await pool(ids.filter(id=>!id.startsWith('ptcg:')),6,async id=>{try{await detail(id)}catch(e){}},()=>{});
   recvDecide();recvDraw()}
@@ -1796,8 +1797,8 @@ function recvDraw(msg){let ov=$('#recvov');if(!ov){ov=document.createElement('di
   const s=recvSum(),row=x=>{const ps=x.dex&&x.dex<=BIN_N?binPos(x.dex):null;
     return`<div class="irow" style="align-items:center"><div class="iimg" style="width:56px">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="">`:''}</div>
     <div class="imid"><b>${x.dex?'#'+x.dex+' ':''}${esc(x.n)}</b> <span class="mut">${esc(x.set||'')} ${esc(x.no||'')}${x.v?' · '+esc(VARL[x.v]||x.v):''}</span>
-      <div style="font-size:12.5px">${x.bk?`<span class="bkt">📍 ${bkLoc(x)}</span> `:''}${esc(x.why||'')}</div>
-      ${x.to==='salg'?`<div style="margin-top:3px">→ ${pileTag(pileOf(x),true)}</div>`:''}${x.to==='mappe'&&ps?`<div style="font-size:12.5px;color:#1f9d55"><b>→ Mappe ${ps.m} · side ${ps.s}</b>${x.cur?` · udskifter <b>${esc(x.cur.n)}</b> (${esc(x.cur.set||'')}), som går til salg`:' · erstatter placeholderen'}</div>`:''}</div>
+      <div style="font-size:12.5px">${x.bk?`<span class="bkt">📍 ${bkLoc(x)}</span> `:''}${esc(x.why||'')}</div>${authBox(x,'recv')}
+      ${x.to==='salg'?`<div style="margin-top:3px">→ ${pileTag(pileOf(x),true)}</div>`:''}${x.to==='mappe'&&ps?`<div style="font-size:12.5px;color:#1f9d55"><b>→ ${binTxt(x.dex)}</b>${x.cur?` · udskifter <b>${esc(x.cur.n)}</b> (${esc(x.cur.set||'')}), som går til salg`:' · erstatter placeholderen'}</div>`:''}</div>
     <div class="iright" style="text-align:right"><b>${x.mv!=null?kr(x.mv):'–'}</b><div class="iacts" style="justify-content:flex-end;margin-top:4px">${x.dex&&x.dex<=BIN_N?`<button class="sm" style="${x.to==='mappe'?'background:#1f9d55;color:#fff;border-color:#1f9d55':''}" data-rcto="mappe" data-rck="${x.k}">Mappe</button>`:''}<button class="sm" style="${x.to==='salg'?'background:#2a6fdb;color:#fff;border-color:#2a6fdb':''}" data-rcto="salg" data-rck="${x.k}">Salg</button></div></div></div>`};
   ov.innerHTML=`<div class="fbid" style="max-width:860px;margin:10px auto;background:var(--bg,#fff);padding:16px;border-radius:12px">
    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:17px">📦 Modtag: ${esc(R.title)}</b><button class="sm" data-rcclose>✕ Luk</button></div>
@@ -1820,7 +1821,7 @@ async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+St
     store.binder={...(store.binder||{}),[d]:x.id};binder.push({id:x.id,n:x.n,set:x.set,dex:d,mv:x.mv,out:cur&&cur.id!==x.id?cur.id:null})}
   const sc=R.cost!=null&&(s.bv+s.sv)>0?R.cost*s.sv/(s.bv+s.sv):null;
   const toSale=[...s.S.map(x=>({...x,file:fl,so:x.at,cpu:null})),...swapped.map((x,i)=>({...x,cond:'NM',lang:'en',file:fl,so:now.getTime()+i+1,cpu:x.mv!=null?x.mv:null,swap:true}))];
-  if(toSale.length)stageAdd(toSale.map((x,i)=>({k:x.k||('sw'+now.getTime()+i),id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang||'en',qty:1,file:x.file,so:x.so,cpu:x.cpu,swap:!!x.swap,mv:x.mv!=null?Math.round(x.mv*10)/10:null,fid:R.fid,bk:x.bk,bp:x.bp})));
+  if(toSale.length)stageAdd(toSale.map((x,i)=>({k:x.k||('sw'+now.getTime()+i),id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang||'en',qty:1,file:x.file,so:x.so,cpu:x.cpu,swap:!!x.swap,mv:x.mv!=null?Math.round(x.mv*10)/10:null,fid:R.fid,bk:x.bk,bp:x.bp,auth:x.auth})));
   {const Bk=bkS();s.B.forEach(x=>{if(x.bk)Bk.m.push({k:x.k,bk:x.bk,bp:x.bp,n:x.n,set:x.set,no:x.no,img:x.img,dex:x.dex,to:'M',fid:R.fid})});
    SCAN.rows.filter(r=>(r.at||0)>=(SCAN.recv?.start||0)&&r.st==='energy'&&r.bk).forEach(r=>{Bk.m.push({k:r.k,bk:r.bk,bp:r.bp,n:'Energikort',to:'E',fid:R.fid});SCAN.rows=SCAN.rows.filter(y=>y!==r)})}
   {const o=recvI()[R.fid],sw=swapped.map(x=>({id:x.id,n:x.n,set:x.set,mv:x.mv})),rec={date:now.toISOString().slice(0,10),title:R.title,fl,cost:R.cost??o?.cost??null,binder:[...(o?.binder||[]),...binder],swapped:[...(o?.swapped||[]),...sw],saleN:(o?.saleN||0)+toSale.length,saleVal:(o?.saleVal||0)+Math.round(s.sv),swapVal:(o?.swapVal||0)+Math.round(s.ov),binVal:(o?.binVal||0)+Math.round(s.bv),batches:(o?.batches||(o?1:0))+1};
@@ -1832,11 +1833,11 @@ async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+St
   alert(`Gemt ✓\n${binder.length} kort sat i mappen${swapped.length?` (${swapped.length} gamle kort udskiftet)`:''}.\n${toSale.length} kort lagt i sorteringsbunker (ikke sat til salg endnu):\n`+PILES.filter(p=>pc[p[0]]).map(p=>`  ${p[0]} · ${p[1]}: ${pc[p[0]]}`).join('\n')+`\n\nFind dem under Sælg → Sorteringsbunker.`)}
 
 /* ---- Sorteringsbunker: kort fra købte lots venter her, til Daniel siger "sæt til salg" ---- */
-const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere','til trainer-lots','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e']];
+const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere','til trainer-lots','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e'],['X','Falske / tjek ægthed','sælges IKKE – tjek eller smid ud','#dc2626']];
 const PILE=Object.fromEntries(PILES.map(p=>[p[0],{k:p[0],n:p[1],d:p[2],c:p[3]}]));
 let STAGE_OPEN={},STAGE_Q='';
 const stageS=()=>{const I=inv();I.stage=I.stage||{cards:[]};I.stage.cards=I.stage.cards||[];return I.stage};
-function pileOf(x){const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en|english)$/.test(lang))return'G';
+function pileOf(x){if(authBad(x))return'X';const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en|english)$/.test(lang))return'G';
   const mv=x.mv!=null?x.mv:recvMV(x),d=DET[x.id]||{},rar=String(d.rarity||''),cat=String(d.cat||''),nm=String(x.n||'');
   if(mv!=null&&mv>=50)return'A';if(mv!=null&&mv>=15)return'B';
   if(/\b(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|LEGEND|Prime|Radiant|Star)\b|[δ☆]/.test(nm)||/ultra|double|illustration|secret|hyper|ace spec|shiny|amazing|radiant|full art/i.test(rar))return'C';
@@ -1844,6 +1845,45 @@ function pileOf(x){const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en
   if(/holo|reverse/.test(String(x.v||''))||/holo/i.test(rar))return'D';
   return'F'}
 function pileTag(k,small){const p=PILE[k];if(!p)return'';return`<span style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;background:${p.c};color:#fff;font-weight:700;font-size:${small?11:12}px;white-space:nowrap">${k} · ${esc(p.n)}</span>`}
+/* ---- Ægthedstjek ---- */
+const authBad=x=>x&&x.auth&&(x.auth.st==='falsk'||x.auth.st==='tjek');
+let AUTH_T=null;
+function authBox(x,ctx){const a=x&&x.auth;if(!a)return'';const key=esc(ctx+':'+(x.k||x.staged||''));
+  if(a.st==='ok')return`<div style="margin-top:3px;font-size:12px;color:#1f9d55">✓ Ægthed tjekket: ${esc(a.why||'ser ægte ud')}</div>`;
+  const f=a.st==='falsk';
+  return`<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:${f?'#dc262614':'#f59e0b1a'};border-left:3px solid ${f?'#dc2626':'#f59e0b'};font-size:12.5px">
+    <b style="color:${f?'#dc2626':'#b45309'}">${f?'❌ Sandsynligvis FALSK':'⚠︎ Tjek ægtheden'}${a.checked?' (efter ekstra billeder)':''}</b> – ${esc(a.why||'')}
+    ${a.ask?.length&&!f?`<div style="margin-top:3px">Tag disse billeder: <b>${a.ask.map(esc).join(' · ')}</b></div>`:''}
+    <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap"><button class="sm" data-authgo="${key}">📷 ${f?'Tag billeder og tjek igen':'Tag billederne'}</button><button class="sm" data-authok="${key}">Den er ægte</button>${f?'':`<button class="sm" data-authfake="${key}">Den er falsk</button>`}</div></div>`}
+function authFind(key){const i=key.indexOf(':'),ctx=key.slice(0,i),k=key.slice(i+1);
+  if(ctx==='scan')return SCAN.rows.find(r=>r.k===k);if(ctx==='recv')return RECV?.rows.find(r=>r.k===k);return stageS().cards.find(c=>String(c.k||c.staged)===k)}
+function authSet(key,auth){const x=authFind(key);if(!x)return;x.auth=auth;const ctx=key.split(':')[0];
+  if(ctx==='scan'){const r=RECV?.rows.find(y=>y.k===x.k);if(r)r.auth=auth;scanSave();scanList()}
+  else if(ctx==='recv'){const r=SCAN.rows.find(y=>y.k===x.k);if(r)r.auth=auth;scanSave();recvDecide();recvDraw()}
+  else{if(!x.pileMan)x.pile=pileOf(x);save();invRender()}}
+function authShrink(file){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.85))};im.onerror=()=>res(null);im.src=u})}
+async function authGo(key){const x=authFind(key);if(!x)return;const a=x.auth||{},ctx=key.split(':')[0];
+  let front=x.big||null;if(!front&&x.k){try{front=await idb.get('scan:big:'+x.k)}catch(e){}}
+  const ask=[...(front?[]:['Forsiden af kortet']),...(a.ask?.length?a.ask:['Bagsiden af kortet','Nærbillede af teksten nederst','Folien set skråt i lys'])];
+  if(ctx==='scan')SCAN.paused=true;
+  let ov=document.createElement('div');ov.id='authov';ov.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  const card=`${x.n||x.r?.n||''} ${x.set||x.r?.set||''} ${x.no||x.r?.no||''}`.trim();
+  ov.innerHTML=`<div style="background:var(--panel,#fff);color:var(--ink,#111);border-radius:14px;max-width:460px;width:100%;padding:16px"><b style="font-size:16px">📷 Ægthedstjek: ${esc(card)}</b>
+    <p style="margin:6px 0;font-size:13.5px">${esc(a.why||'')}</p><p style="margin:6px 0;font-size:13.5px">Tag ${ask.length===1?'dette billede':'disse billeder'} – ét ad gangen eller vælg flere:</p><ol style="margin:4px 0 10px 18px;font-size:13.5px">${ask.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+    <div data-authpics style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+    <label class="fbtn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:8px 12px;border-radius:10px;background:#7a3cc4;color:#fff;font-weight:700">＋ Tag / vælg billede<input type="file" accept="image/*" capture="environment" multiple data-authfile style="display:none"></label>
+    <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button class="sm" data-authclose>Annullér</button><button class="pri" data-authsend disabled>Tjek kortet</button></div><p data-authmsg class="mut" style="margin:6px 0 0"></p></div>`;
+  document.body.appendChild(ov);const pics=[];
+  ov.addEventListener('change',async e=>{if(!e.target.matches('[data-authfile]'))return;for(const f of e.target.files){const d=await authShrink(f);if(d){pics.push(d);ov.querySelector('[data-authpics]').insertAdjacentHTML('beforeend',`<img src="${d}" style="width:64px;height:64px;object-fit:cover;border-radius:6px">`)}}e.target.value='';ov.querySelector('[data-authsend]').disabled=pics.length<(front?1:2)});
+  ov.addEventListener('click',async e=>{if(e.target.closest('[data-authclose]')){ov.remove();if(ctx==='scan'){SCAN.paused=false;scanWake?.()}return}
+    if(!e.target.closest('[data-authsend]'))return;const btn=e.target.closest('[data-authsend]');btn.disabled=true;const msg=ov.querySelector('[data-authmsg]');msg.textContent='Tjekker … (10–30 sek.)';
+    const img=front||pics[0],extra=front?pics:pics.slice(1);
+    const j=await scanPost({action:'verify',img,extra,labels:ask.slice(front?0:1).join(', '),card,why:a.why||'',ref:x.img||x.r?.img||''});
+    if(!j.ok){msg.textContent='Fejl: '+(j.error||'prøv igen');btn.disabled=false;return}
+    const st=j.dom==='ægte'?'ok':j.dom==='falsk'?'falsk':'tjek';
+    authSet(key,{st,why:j.why,ask:j.ask||[],checked:true});
+    msg.innerHTML=`<b style="color:${st==='ok'?'#1f9d55':st==='falsk'?'#dc2626':'#b45309'}">${st==='ok'?'✓ Ser ægte ud':st==='falsk'?'❌ Sandsynligvis falsk':'⚠︎ Stadig tvivl'}</b> – ${esc(j.why||'')}`;
+    btn.textContent='Luk';btn.disabled=false;btn.removeAttribute('data-authsend');btn.setAttribute('data-authclose','')})}
 /* ---- Fysiske scan-bunker: kortene ligger i scanningsrækkefølge, første kort nederst ---- */
 const bkS=()=>{const S=stageS();S.bk=S.bk||{cur:1,max:1,n:{},m:[]};S.bk.n=S.bk.n||{};S.bk.m=S.bk.m||[];return S.bk};
 const bkMax=bk=>{const B=bkS();let m=B.n[bk]||0;stageS().cards.forEach(c=>{if(c.bk==bk&&c.bp>m)m=c.bp});B.m.forEach(c=>{if(c.bk==bk&&c.bp>m)m=c.bp});(SCAN.rows||[]).forEach(c=>{if(c.bk==bk&&c.bp>m)m=c.bp});return m};
@@ -1864,10 +1904,10 @@ function bkViewHTML(){const S=stageS(),B=bkS(),ids=[...new Set([...S.cards.filte
       ${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--mut) 18%,transparent)"><b style="width:34px;text-align:right;color:#7a3cc4;font-size:14px;flex:none">${bkTop(x)??''}.</b><span style="width:30px;flex:none">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="" style="width:30px;border-radius:3px;display:block">`:''}</span><span style="flex:1;min-width:0"><b>${esc(x.n||'')}</b> <span class="mut" style="font-size:12.5px">${esc(x.set||'')} ${esc(x.no||'')}</span></span><span style="flex:none">${tag(x)}</span></div>`).join('')}
       <div class="iacts" style="margin-top:6px"><button class="sm" data-bkdone="${bk}">✓ Bunke ${bk} er sorteret ud</button></div></details>`}).join('')}
 function mappeHTML(){const M=bkS().m.filter(x=>x.to==='M');if(!M.length)return'';
-  const L=M.map(x=>({...x,pos:x.dex&&typeof binPos==='function'?binPos(x.dex):null})).sort((a,b)=>(a.pos?.m||99)-(b.pos?.m||99)||(a.pos?.s||999)-(b.pos?.s||999)||(a.dex||0)-(b.dex||0));
+  const L=M.map(x=>({...x,pos:x.dex&&typeof binPos==='function'?binPos(x.dex):null})).sort((a,b)=>(a.pos?.m||99)-(b.pos?.m||99)||(a.pos?.s||999)-(b.pos?.s||999)||(a.pos?.p||99)-(b.pos?.p||99));
   return`<details class="binx" ${STAGE_OPEN.M?'open':''} data-stpile="M" style="border-left:4px solid #1f9d55"><summary><span style="display:flex;gap:8px;align-items:baseline;flex:1;flex-wrap:wrap;text-align:left"><b style="min-width:18px;color:#1f9d55">M</b><b>Til mapperne</b><span class="mut">${M.length} kort · sorteret efter mappe og side</span></span></summary>
     <p class="mut" style="margin:4px 0">Kortene erstatter placeholderen (eller et dårligere kort, som så ligger i en sorteringsbunke). 📍 viser hvor kortet ligger i den scannede bunke.</p>
-    ${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--mut) 18%,transparent)"><span style="width:30px;flex:none">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="" style="width:30px;border-radius:3px;display:block">`:''}</span><span style="flex:1;min-width:0"><b>${x.dex?'#'+x.dex+' ':''}${esc(x.n||'')}</b> <span class="mut" style="font-size:12.5px">${esc(x.set||'')} ${esc(x.no||'')}</span><div><span class="bkt">📍 ${bkLoc(x)}</span></div></span><b style="flex:none;color:#1f9d55;white-space:nowrap">${x.pos?`Mappe ${x.pos.m} · side ${x.pos.s}`:'Mappen'}</b></div>`).join('')}
+    ${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--mut) 18%,transparent)"><span style="width:30px;flex:none">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="" style="width:30px;border-radius:3px;display:block">`:''}</span><span style="flex:1;min-width:0"><b>${x.dex?'#'+x.dex+' ':''}${esc(x.n||'')}</b> <span class="mut" style="font-size:12.5px">${esc(x.set||'')} ${esc(x.no||'')}</span><div><span class="bkt">📍 ${bkLoc(x)}</span></div></span><b style="flex:none;color:#1f9d55;white-space:nowrap">${x.pos?binTxt(x.dex):'Mappen'}</b></div>`).join('')}
     <div class="iacts" style="margin-top:6px"><button class="sm" data-mdone>✓ Alle er sat i mapperne</button></div></details>`}
 function stageAdd(cards){const S=stageS();cards.forEach(x=>{S.cards.push({...x,pile:pileOf(x),staged:Date.now()})});return cards.length}
 function stageStats(){const S=stageS(),o={};PILES.forEach(p=>o[p[0]]={n:0,v:0});S.cards.forEach(c=>{const b=o[c.pile]||(o[c.pile]={n:0,v:0});b.n+=c.qty||1;b.v+=(c.mv||0)*(c.qty||1)});return o}
@@ -1880,11 +1920,11 @@ async function stageRelease(keys){const S=stageS(),take=S.cards.filter(c=>keys.i
 function stageHTML(){const S=stageS();if(!S.cards.length&&!bkS().m.length)return'';const st=stageStats(),tot=S.cards.reduce((t,c)=>t+(c.qty||1),0),tv=S.cards.reduce((t,c)=>t+(c.mv||0)*(c.qty||1),0);
   const q=STAGE_Q.trim().toLowerCase(),hit=c=>!q||[c.n,c.set,c.no,'#'+(c.dex||''),c.file,c.bk?'b'+c.bk+' bunke '+c.bk:''].join(' ').toLowerCase().includes(q);
   const row=c=>`<div class="irow" style="align-items:center;padding:4px 0"><div class="iimg" style="width:40px">${c.img?`<img src="${esc(c.img)}/low.webp" loading="lazy" alt="">`:''}</div>
-    <div class="imid"><b>${esc(c.n)}</b> <span class="mut">${esc(c.set||'')} ${esc(c.no||'')}${c.v?' · '+esc(VARL[c.v]||c.v):''}${c.cond&&c.cond!=='NM'?' · '+esc(c.cond):''}${c.lang&&c.lang!=='en'?' · '+esc(c.lang):''}</span><div class="mut" style="font-size:11.5px">${c.bk?`<span class="bkt">📍 ${bkLoc(c)}</span> `:''}${esc(c.file||'')}</div></div>
+    <div class="imid"><b>${esc(c.n)}</b> <span class="mut">${esc(c.set||'')} ${esc(c.no||'')}${c.v?' · '+esc(VARL[c.v]||c.v):''}${c.cond&&c.cond!=='NM'?' · '+esc(c.cond):''}${c.lang&&c.lang!=='en'?' · '+esc(c.lang):''}</span><div class="mut" style="font-size:11.5px">${c.bk?`<span class="bkt">📍 ${bkLoc(c)}</span> `:''}${esc(c.file||'')}</div>${authBox(c,'stage')}</div>
     <div class="iright" style="text-align:right;white-space:nowrap"><b>${c.mv!=null?kr(c.mv):'–'}</b><div style="margin-top:3px"><select data-stmv="${esc(c.k||c.staged)}" style="font-size:12px">${PILES.map(p=>`<option value="${p[0]}" ${p[0]===c.pile?'selected':''}>${p[0]} · ${esc(p[1])}</option>`).join('')}</select></div></div></div>`;
   const piles=PILES.filter(p=>st[p[0]].n).map(p=>{const k=p[0],L=S.cards.filter(c=>c.pile===k&&hit(c)).sort((a,b)=>(b.mv||0)-(a.mv||0)),open=STAGE_OPEN[k]||(q&&L.length);if(q&&!L.length)return'';
     return`<details class="binx" ${open?'open':''} data-stpile="${k}" style="border-left:4px solid ${p[3]}"><summary><span style="display:flex;gap:8px;align-items:baseline;flex:1;flex-wrap:wrap;text-align:left"><b style="min-width:18px;color:${p[3]}">${k}</b><b>${esc(p[1])}</b><span class="mut">${st[k].n} kort · ${kr(Math.round(st[k].v))} · ${esc(p[2])}</span></span></summary>
-      <div class="iacts" style="margin:4px 0"><button class="sm" data-strel="${k}">Sæt bunke ${k} til salg</button></div>${L.map(row).join('')}</details>`}).join('');
+      ${k==='X'?'<p class="mut" style="margin:4px 0">Tryk "Tag billederne" for et nyt tjek, eller "Den er ægte" – så flyttes kortet til sin rigtige bunke. Falske kort sælges ikke.</p>':`<div class="iacts" style="margin:4px 0"><button class="sm" data-strel="${k}">Sæt bunke ${k} til salg</button></div>`}${L.map(row).join('')}</details>`}).join('');
   return`<section class="vc" style="grid-column:1/-1;width:100%;box-sizing:border-box;margin:12px 0;padding:16px 18px;border-radius:16px;background:var(--card,#fff);border:2px solid #7a3cc4"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:17px">🗂 Sorteringsbunker</b><span class="mut">${tot} kort venter · ${kr(Math.round(tv))}</span></div>
     <p class="mut" style="margin:4px 0 10px">Kort fra købte lots lægges her. Hvert kort har sin plads i den scannede bunke (📍), og et sorteringsbogstav. Se "Efter fysisk bunke", når I skal sortere en bunke ud i bogstaver. Intet er sat til salg endnu – når I er klar, tryk "Sæt til salg", så laves lots og priser.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px">${(()=>{const m=bkS().m.filter(x=>x.to==='M').length;return m?`<div data-mopen style="cursor:pointer;border-radius:12px;padding:8px 10px;background:#1f9d5514;border-left:4px solid #1f9d55"><div style="font-size:12px;font-weight:700;color:#1f9d55">M · Til mapperne</div><div style="font-size:18px;font-weight:700">${m} kort</div><div class="mut" style="font-size:12px">tryk for liste</div></div>`:''})()}${PILES.filter(p=>st[p[0]].n).map(p=>`<div style="border-radius:12px;padding:8px 10px;background:${p[3]}14;border-left:4px solid ${p[3]}"><div style="font-size:12px;font-weight:700;color:${p[3]}">${p[0]} · ${esc(p[1])}</div><div style="font-size:18px;font-weight:700">${st[p[0]].n} kort</div><div class="mut" style="font-size:12px">${kr(Math.round(st[p[0]].v))}</div></div>`).join('')}</div>
@@ -1896,9 +1936,12 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-mdone]')){e.stopPropagation();const B=bkS(),n=B.m.filter(x=>x.to==='M').length;if(confirm(`Er alle ${n} kort sat i mapperne? Listen fjernes så.`)){B.m=B.m.filter(x=>x.to!=='M');save();invRender()}return}
   if(b=t.closest('[data-stview]')){e.stopPropagation();STAGE_VIEW=b.dataset.stview;invRender();return}
   if(b=t.closest('[data-bkdone]')){e.stopPropagation();const k=b.dataset.bkdone;if(confirm(`Er alle kort i bunke ${k} lagt over i sorteringsbunkerne/mappen? Bunkens numre fjernes så.`)){bkDone(k);invRender()}return}
-  if(b=t.closest('[data-strel]')){e.stopPropagation();const k=b.dataset.strel,S=stageS(),keys=k==='ALL'?PILES.map(p=>p[0]):[k],n=S.cards.filter(c=>keys.includes(c.pile)).length;
+  if(b=t.closest('[data-strel]')){e.stopPropagation();const k=b.dataset.strel,S=stageS(),keys=k==='ALL'?PILES.map(p=>p[0]).filter(p=>p!=='X'):[k],n=S.cards.filter(c=>keys.includes(c.pile)).length;
     if(!n)return;if(!confirm(k==='ALL'?`Sæt alle ${n} kort i sorteringsbunkerne til salg? Der laves lots og hentes priser.`:`Sæt bunke ${k} (${PILE[k].n}, ${n} kort) til salg?`))return;await stageRelease(keys);return}
   if(b=t.closest('[data-stpile]>summary')){const d=b.parentElement;setTimeout(()=>{STAGE_OPEN[d.dataset.stpile]=d.open},0)}},true);
+document.addEventListener('click',e=>{const t=e.target,b=t.closest?.('[data-authgo],[data-authok],[data-authfake]');if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.authgo)return authGo(b.dataset.authgo);if(b.dataset.authok){authSet(b.dataset.authok,{st:'ok',why:'markeret som ægte af jer',checked:true});return}
+  if(b.dataset.authfake){const x=authFind(b.dataset.authfake);authSet(b.dataset.authfake,{st:'falsk',why:'markeret som falsk af jer',checked:true})}},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.matches?.('[data-stmv]')){e.stopPropagation();const c=stageS().cards.find(x=>String(x.k||x.staged)===t.dataset.stmv);if(c){c.pile=t.value;c.pileMan=true;save();invRender()}}},true);
 document.addEventListener('input',e=>{const t=e.target;if(t.matches?.('[data-stq]')){STAGE_Q=t.value;clearTimeout(stageHTML.t);stageHTML.t=setTimeout(()=>{const pos=t.selectionStart;invRender();const n=$('[data-stq]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},250)}},true);
 /* live bunke-mærke i scanneren under modtagelse */
