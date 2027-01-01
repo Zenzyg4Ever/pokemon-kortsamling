@@ -1834,7 +1834,7 @@ async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+St
   alert(`Gemt ✓\n${binder.length} kort sat i mappen${swapped.length?` (${swapped.length} gamle kort udskiftet)`:''}.\n${toSale.length} kort lagt i sorteringsbunker (ikke sat til salg endnu):\n`+PILES.filter(p=>pc[p[0]]).map(p=>`  ${p[0]} · ${p[1]}: ${pc[p[0]]}`).join('\n')+`\n\nFind dem under Sælg → Sorteringsbunker.`)}
 
 /* ---- Sorteringsbunker: kort fra købte lots venter her, til Daniel siger "sæt til salg" ---- */
-const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere','til trainer-lots','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e'],['H','Basis-energi','energikort – sælges i energi-lots','#65a30d'],['X','Falske / tjek ægthed','sælges IKKE – tjek eller smid ud','#dc2626']];
+const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere & items','trainere, items, fossiler, special-energi','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e'],['H','Basis-energi','energikort – sælges i energi-lots','#65a30d'],['X','Falske / tjek ægthed','sælges IKKE – tjek eller smid ud','#dc2626']];
 const PILE=Object.fromEntries(PILES.map(p=>[p[0],{k:p[0],n:p[1],d:p[2],c:p[3]}]));
 let STAGE_OPEN={},STAGE_Q='';
 const stageS=()=>{const I=inv();I.stage=I.stage||{cards:[]};I.stage.cards=I.stage.cards||[];return I.stage};
@@ -1842,6 +1842,7 @@ const isBasicEnergy=x=>/^ptcg:energy/.test(String(x.id||''))||/^(basic\s+)?(gras
 function pileOf(x){if(authBad(x))return'X';if(isBasicEnergy(x))return'H';const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en|english)$/.test(lang))return'G';
   const mv=x.mv!=null?x.mv:recvMV(x),d=DET[x.id]||{},rar=String(d.rarity||''),cat=String(d.cat||''),nm=String(x.n||'');
   if(mv!=null&&mv>=50)return'A';if(mv!=null&&mv>=15)return'B';
+  if(!x.dex&&x.id&&!/^ptcg:/.test(String(x.id)))return'E';   // ingen Pokédex-nummer = trainer, item, stadium, fossil eller special-energi
   if(/\b(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|LEGEND|Prime|Radiant|Star)\b|[δ☆]/.test(nm)||/ultra|double|illustration|secret|hyper|ace spec|shiny|amazing|radiant|full art/i.test(rar))return'C';
   if(/trainer/i.test(cat||x.cat||'')||/energy/i.test(cat||x.cat||'')||/\bEnergy\b/.test(nm))return'E';
   if(/holo|reverse/.test(String(x.v||''))||/holo/i.test(rar))return'D';
@@ -2838,7 +2839,9 @@ function showPlan(){
    <p class="mut" style="margin-top:18px;max-width:75ch">Sådan prioriteres: drømmekort (♥) og 1. prio først, så 2. prio og til sidst Fyld; billigste kort først inden for hver prioritet, så du får flest kort for pengene. Kortet købes i Danmark, hvis prisen højst er 40 % (+10 kr) over den engelske markedspris, ellers på Cardmarket. Fragt er anslået. Åbner du pakker, så markér de kort, du får, med <b>Har</b>; så springer planen dem over.</p></div>`;
 }
 
-function refresh(){if($('#plan')){const y=scrollY;showPlan();scrollTo(0,y)}else if($('#packs')){const y=scrollY;showPacks();scrollTo(0,y)}else if($('.list'))showList();else{drawPanel();drawDots()}}
+let REFRESH_LATER=false;
+document.addEventListener('focusout',()=>{if(REFRESH_LATER){setTimeout(()=>{const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){REFRESH_LATER=false;refresh()}},400)}});
+function refresh(){if($('.invp')){const ae=document.activeElement;if(ae&&ae.closest?.('#main')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){REFRESH_LATER=true;return}const op=[...document.querySelectorAll('#main details[open]')].map(d=>d.dataset.stpile||d.dataset.binx||'').filter(Boolean);invRender();op.forEach(k=>{const d=document.querySelector(`#main details[data-stpile="${k}"],#main details[data-binx="${k}"]`);if(d)d.open=true});return}if($('#plan')){const y=scrollY;showPlan();scrollTo(0,y)}else if($('#packs')){const y=scrollY;showPacks();scrollTo(0,y)}else if($('.list'))showList();else{drawPanel();drawDots()}}
 function drawDots(){const r=document.querySelector(`.row[data-dex="${openDex}"] .dots`);if(r&&KID){r.innerHTML=(PICKS[USER][openDex]||[]).map((x,i)=>x?`<span style="background:var(--${i?'p2':'dream'})"></span>`:'').join('');return}if(r)r.innerHTML=Object.values(store.items).filter(x=>x.dex===openDex).slice(0,6).map(x=>`<span style="background:var(--${dotOf(x)})"></span>`).join('')}
 document.addEventListener('change',e=>{
   const t=e.target;
