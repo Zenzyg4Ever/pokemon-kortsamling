@@ -233,7 +233,7 @@ details.pedit>summary{font-size:12.5px;color:var(--mut);cursor:pointer;margin-to
 .invp .tabs:not(.itabs) button{border-radius:99px;min-height:0;padding:7px 14px;font-size:13.5px;font-weight:500}
 .invp .fadd{background:var(--panel);border-radius:16px;box-shadow:var(--sh);padding:10px;border:1px solid var(--bd)}.invp .fadd input,.invp .fadd button{min-height:40px}
 .invp .idisc{background:var(--bg);border:0;font-size:12.5px;color:var(--mut)}
-.bkt{display:inline-block;background:#7a3cc41a;color:#7a3cc4;font-weight:700;border-radius:6px;padding:0 6px;font-size:11.5px}.bkp{display:inline-flex;padding:1px 7px;border-radius:999px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}.ftabs{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px;margin:14px 0 10px;overflow-x:auto;scrollbar-width:none}
+.bkt{display:inline-block;background:#7a3cc41a;color:#7a3cc4;font-weight:700;border-radius:6px;padding:0 6px;font-size:11.5px}.bkp{display:inline-flex;padding:1px 7px;border-radius:999px;color:#fff;font-weight:700;font-size:11px;white-space:nowrap}.trkauto{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--mut) 8%,transparent)}.ftabs{display:flex;gap:4px;padding:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:14px;margin:14px 0 10px;overflow-x:auto;scrollbar-width:none}
 .ftabs button{flex:1 0 auto;border:0;background:transparent;border-radius:10px;min-height:38px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--mut);display:flex;gap:7px;align-items:center;justify-content:center}
 .ftabs button i{font-style:normal;font-size:11.5px;background:color-mix(in srgb,var(--mut) 16%,transparent);border-radius:99px;padding:1px 7px;color:var(--mut)}
 .ftabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}.ftabs button.on i{background:var(--ink);color:var(--panel)}
@@ -1027,7 +1027,7 @@ const SRCC={DBA:['DBA','#0a6ebd'],Vinted:['VIN','#09a5a5'],Catawiki:['CW','#1d3f
 function fThumb(f){const c=f.card_id?invCard(f.card_id):null;if(c)return pic(c,'low','loading="lazy"');const sc=SRCC[f.source]||[String(f.source||'?').slice(0,2).toUpperCase(),'#8a8f98'],ph=`<span class="fph" style="--c:${sc[1]}">${sc[0]}</span>`;
   return f.img?`<img src="${esc(f.img)}" loading="lazy" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.ph" data-ph='${ph}'>`:ph}
 function fKey(f){const my=f.data?.my||{},st=my.st,ai=f.data?.ai||{},cur=fCur(f),bc=my.cur||cur;
-  if(fIsBuy(f)){const lb=fBuy(f),r=recvI()[f.id];let sub=!r?(()=>{const t=lb?.trk,st=trkState(f);return t?.no||t?.st?st[1]+(t.carrier&&t.carrier!=='other'?' · '+(CARRIERS.find(c=>c[0]===t.carrier)?.[1]||''):''):'mangler tracking'})():'';if(r){const rr=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub='solgt '+dkk(Math.round(rr.sold));else if(n)sub=`${n} kort i bunker`}
+  if(fIsBuy(f)){const lb=fBuy(f),r=recvI()[f.id];let sub=!r?(()=>{const t=lb?.trk,st=trkState(f);const eta=trkEta(f);return t?.no||t?.st?st[1]+(eta?' · '+eta:(t.carrier&&t.carrier!=='other'?' · '+(CARRIERS.find(c=>c[0]===t.carrier)?.[1]||''):'')):'mangler tracking'})():'';if(r){const rr=recvResult(f.id),n=stageS().cards.filter(c=>c.fid===f.id).length;if(rr?.sold)sub='solgt '+dkk(Math.round(rr.sold));else if(n)sub=`${n} kort i bunker`}
     return{l:'Betalt',v:lb?dkk(lb.dkk):fMoney(my.paid,bc),s:sub,c:'#7a3cc4'}}
   if(fIsMy(f)){const last=[...(my.hist||[])].reverse().find(x=>x.amt&&MYACT.includes(x.st))?.amt,a=(st==='modbud'?my.counter:my.bid)??last,mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':cur),L=fLeft(f);
     if(my.max!=null)return{l:'Din max',v:fMoney(my.max,mc),s:[a!=null?(st==='modbud'?'modbud ':'bud ')+fMoney(a,bc):'',L?L.t:''].filter(Boolean).join(' · '),c:'#c8901a',soon:L?.soon};
@@ -1082,13 +1082,31 @@ function fCard(f){const ai=f.data?.ai||{},my=f.data?.my,id=esc(f.id),buy=fIsBuy(
 const CARRIERS=[['postnord','PostNord',n=>'https://tracking.postnord.com/dk/?id='+n],['gls','GLS',n=>'https://gls-group.com/DK/da/find-pakke?match='+n],['dao','DAO',n=>'https://www.dao.as/privat/find-din-pakke?stregkode='+n],['bring','Bring',n=>'https://tracking.bring.dk/tracking/'+n],['dhl','DHL',n=>'https://www.dhl.com/dk-da/home/tracking.html?tracking-id='+n],['ups','UPS',n=>'https://www.ups.com/track?tracknum='+n],['other','Andet',n=>'https://t.17track.net/da#nums='+n]];
 const TRK_ST=[['','Ikke sendt endnu','#9aa0a6'],['sendt','Sendt','#2a6fdb'],['vej','Undervejs','#c8901a'],['hent','Klar til afhentning','#d7263d'],['lev','Leveret','#1f9d55']];
 function trkGuess(no){const n=String(no||'').replace(/\s+/g,'').toUpperCase();if(/^1Z/.test(n))return'ups';if(/^[A-Z]{2}\d{9}(DK|SE|NO)$/.test(n)||/^00\d{16,18}$/.test(n))return'postnord';if(/^\d{10}$/.test(n)||/^JJD/.test(n))return'dhl';if(/^\d{14}$/.test(n))return'dao';if(/^(CS|CP)?\d{11,12}$/.test(n))return'gls';if(/^(370|70)\d{14,15}$/.test(n))return'bring';return'other'}
+const FN_TRACK=SUPA_URL+'/functions/v1/kort-track';
+let TRK_AUTO={},TRK_NOKEY=false,TRK_ERR='',TRK_SYNC_AT=0,TRK_BUSY=false;
+const T17={NotFound:['','Ikke fundet hos fragtfirmaet endnu','#9aa0a6'],InfoReceived:['sendt','Oprettet hos fragtfirmaet','#2a6fdb'],InTransit:['vej','Undervejs','#c8901a'],Expired:['','Sporing udløbet','#9aa0a6'],AvailableForPickup:['hent','Klar til afhentning','#d7263d'],OutForDelivery:['vej','Ude til levering','#c8901a'],DeliveryFailure:['vej','Levering mislykkedes','#d7263d'],Delivered:['lev','Leveret','#1f9d55'],Exception:['vej','Problem med forsendelsen','#d7263d']};
+async function trkLoad(){try{const L=await rpc('kort_track_get',{tok:TOKEN});TRK_AUTO=Object.fromEntries((L||[]).map(r=>[r.fid,r]))}catch(e){}}
+async function trkSync(force){if(TRK_BUSY||KID||!TOKEN)return;if(!force&&Date.now()-TRK_SYNC_AT<30*60e3)return;TRK_BUSY=true;TRK_SYNC_AT=Date.now();if(force)invRender();
+  try{const r=await fetch(FN_TRACK,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN})});const j=await r.json();TRK_NOKEY=!!j.nokey;TRK_ERR=(j.errors||[]).join('; ')}catch(e){TRK_ERR='kunne ikke nå sporingstjenesten'}
+  await trkLoad();TRK_BUSY=false;invRender()}
+const trkAuto=f=>{const a=TRK_AUTO[f.id],t=trkOf(f);if(!a||!t?.no||String(a.no)!==String(t.no).replace(/\s+/g,'').toUpperCase())return null;return a};
+const dFmt=d=>new Date(d).toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'});
+function trkEta(f){const a=trkAuto(f);if(!a)return'';if(a.status==='Delivered')return a.last_time?'leveret '+dFmt(a.last_time):'leveret';
+  if(!a.eta_from&&!a.eta_to)return'';const f1=a.eta_from||a.eta_to,t1=a.eta_to||a.eta_from;const same=new Date(f1).toDateString()===new Date(t1).toDateString();return'forventet '+(same?dFmt(f1):dFmt(f1)+' – '+dFmt(t1))}
 function trkOf(f){const lb=fBuy(f);return lb?.trk||null}
-function trkState(f){const rv=recvI()[f.id];if(rv?.done)return['done','Færdig – scannet og sorteret','#16a34a'];if(rv)return['scan','Scannes – ikke færdig','#d97706'];const t=trkOf(f);if(!t?.no&&!t?.st)return['','Ingen tracking','#9aa0a6'];return TRK_ST.find(x=>x[0]===(t.st||'sendt'))||TRK_ST[1]}
+function trkState(f){const rv=recvI()[f.id];if(rv?.done)return['done','Færdig – scannet og sorteret','#16a34a'];if(rv)return['scan','Scannes – ikke færdig','#d97706'];{const a=trkAuto(f);if(a?.status&&T17[a.status]&&a.status!=='NotFound')return T17[a.status]}const t=trkOf(f);if(!t?.no&&!t?.st)return['','Ingen tracking','#9aa0a6'];return TRK_ST.find(x=>x[0]===(t.st||'sendt'))||TRK_ST[1]}
 function trkUrl(t){const c=CARRIERS.find(x=>x[0]===t.carrier)||CARRIERS[6];return c[2](encodeURIComponent(String(t.no).replace(/\s+/g,'')))}
 function trkPanel(f){const id=esc(f.id),t=trkOf(f)||{},lb=fBuy(f);if(!lb)return'';const st=trkState(f);
   return`<div class="fpanel"><div class="fsech">📮 Forsendelse <span class="frchip" style="--c:${st[2]}">${esc(st[1])}</span></div>
    <div class="trkrow"><input data-trkno="${id}" placeholder="Indsæt trackingnummer" value="${esc(t.no||'')}"><select data-trkc="${id}">${CARRIERS.map(c=>`<option value="${c[0]}" ${c[0]===(t.carrier||trkGuess(t.no))?'selected':''}>${c[1]}</option>`).join('')}</select><button class="fbtn" data-trksave="${id}">Gem</button>${t.no?`<a class="fbtn fbtn-d" target="_blank" rel="noopener" href="${esc(trkUrl({...t,carrier:t.carrier||trkGuess(t.no)}))}">Spor pakke ↗</a>`:''}</div>
-   ${t.no||t.st?`<div class="trkst">${TRK_ST.slice(1).map(x=>`<button class="${(t.st||'sendt')===x[0]?'on':''}" style="--c:${x[2]}" data-trkst="${x[0]}" data-fid="${id}">${x[1]}</button>`).join('')}</div>`:''}
+   ${(()=>{const a=trkAuto(f);if(!t.no)return'';if(TRK_NOKEY)return`<p class="mut" style="margin:8px 0 0;font-size:12.5px">Automatisk sporing er ikke slået til endnu (mangler 17TRACK-nøgle). Sæt status selv herunder indtil da.</p>`;
+     if(!a)return`<p class="mut" style="margin:8px 0 0;font-size:12.5px">${TRK_BUSY?'Slår pakken op …':'Slås op automatisk ved næste opdatering.'} <button class="sm" data-trksync>↻ Opdatér nu</button></p>`;
+     const eta=trkEta(f),ev=(a.events||[]);return`<div class="trkauto"><div><b style="color:${(T17[a.status]||T17.NotFound)[2]}">${esc((T17[a.status]||['',a.status||'Ukendt'])[1])}</b>${eta?` · <b>${esc(eta)}</b>`:''}</div>
+     ${a.last_event?`<div style="font-size:13px;margin-top:3px">${a.last_time?esc(new Date(a.last_time).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · ':''}${esc(a.last_event)}${a.last_loc?' · '+esc(a.last_loc):''}</div>`:''}
+     ${a.err?`<div style="font-size:12.5px;color:#d7263d">${esc(a.err)}</div>`:''}
+     ${ev.length>1?`<details style="margin-top:4px"><summary class="mut" style="font-size:12.5px;cursor:pointer">Hele forløbet (${ev.length})</summary>${ev.map(e=>`<div style="font-size:12.5px;padding:2px 0">${e.t?esc(new Date(e.t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · ':''}${esc(e.d||'')}${e.l?' · '+esc(e.l):''}</div>`).join('')}</details>`:''}
+     <div class="mut" style="font-size:12px;margin-top:4px">Automatisk opdateret ${esc(new Date(a.updated).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} <button class="sm" data-trksync>${TRK_BUSY?'Opdaterer …':'↻ Opdatér nu'}</button></div></div>`})()}
+   ${(t.no||t.st)&&!(trkAuto(f)?.status&&trkAuto(f).status!=='NotFound')?`<div class="trkst">${TRK_ST.slice(1).map(x=>`<button class="${(t.st||'sendt')===x[0]?'on':''}" style="--c:${x[2]}" data-trkst="${x[0]}" data-fid="${id}">${x[1]}</button>`).join('')}</div>`:''}
    ${t.at?`<div class="mut" style="font-size:12px;margin-top:6px">Opdateret ${new Date(t.at).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`}
 function fTabSum(F){if(!F.length)return'';const box=(l,v,c)=>`<div><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
   if(FUND_F==='my'){const soon=F.filter(f=>fLeft(f)?.soon).length,mx=F.reduce((t,f)=>{const my=f.data.my,ai=f.data.ai||{},mc=my.cur||(my.max!=null&&Number(my.max)===Number(ai.maxBid)?'DKK':fCur(f));return t+(toKr(my.max,mc)||0)},0);
@@ -2009,6 +2027,7 @@ function recvBlock(f){const r=recvResult(f.id);if(!r)return'';
    ${r.binder.length?`<div class="mut" style="font-size:12.5px">I mappen: ${r.binder.map(x=>'#'+x.dex+' '+esc(x.n)).join(', ')}</div>`:''}</div>`}
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-recv]')){e.stopPropagation();recvStart(b.dataset.recv);return}
+  if(b=t.closest('[data-trksync]')){e.stopPropagation();trkSync(true);return}
   if(b=t.closest('[data-recvdone]')){e.stopPropagation();const fid=b.dataset.recvdone,rv=recvI()[fid];if(!rv)return;
     const left=(SCAN.rows||[]).filter(r=>SCAN.recv?.fid===fid&&(r.at||0)>=(SCAN.recv?.start||0)&&!scanIn(r)).length;
     if(!confirm(`Markér købet som færdigt?\n\n${(rv.binder||[]).length} kort til mappen, ${rv.saleN||0} kort i sorteringsbunker.${left?`\n\nOBS: ${left} kort ligger stadig i scanneren og er ikke sorteret ind.`:''}`))return;
@@ -2047,7 +2066,7 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(g('[data-ftest]')){e.stopPropagation();const bt=g('[data-ftest]');bt.textContent='Sender …';queueSync&&await pushSync?.();try{const r=await fetch(FN_SCAN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY},body:JSON.stringify({tok:TOKEN,test:true})});const j=await r.json();bt.textContent=j.pushed?'Sendt ✓ – tjek telefonen':/quota|429/.test(j.err||'')?'Blokeret af ntfy – se trin herunder':'Kunne ikke sende: '+(j.err||'ukendt fejl').slice(0,80);FUND_NTFY=j}catch(_){bt.textContent='Fejl'}return}
   if(b=g('[data-fopen]')){if(t.closest('a,button:not([data-fopen]),input,select,label,summary'))return;e.stopPropagation();const id=b.dataset.fopen;FUND_OPEN[id]=!(FUND_OPEN[id]||id===FUND_FOCUS);if(id===FUND_FOCUS)FUND_FOCUS=null;invRender();return}
   if(b=g('[data-trksave]')){e.stopPropagation();const id=b.dataset.trksave,f=INV_F.find(x=>x.id===id),lb=f&&fBuy(f);if(!lb)return;const no=(document.querySelector(`[data-trkno="${CSS.escape(id)}"]`)?.value||'').trim(),c=document.querySelector(`[data-trkc="${CSS.escape(id)}"]`)?.value;
-    lb.trk={...(lb.trk||{}),no,carrier:no?(c&&c!=='other'?c:trkGuess(no)):c,st:lb.trk?.st||(no?'sendt':''),at:Date.now()};save();invRender();return}
+    lb.trk={...(lb.trk||{}),no,carrier:no?(c&&c!=='other'?c:trkGuess(no)):c,st:lb.trk?.st||(no?'sendt':''),at:Date.now()};save();invRender();if(no)setTimeout(()=>trkSync(true),4000);return}
   if(b=g('[data-trkst]')){e.stopPropagation();const id=b.dataset.fid,f=INV_F.find(x=>x.id===id),lb=f&&fBuy(f);if(!lb)return;lb.trk={...(lb.trk||{}),st:b.dataset.trkst,at:Date.now()};save();invRender();return}
   if(b=g('[data-myquick]')){e.stopPropagation();const id=b.dataset.fid,st=b.dataset.myquick,f=INV_F.find(x=>x.id===id);if(!f)return;const old=f.data?.my||{},cur=old.cur||fCur(f);
     let paid=null;if(st==='vundet'){const guess=toKr(old.bid??old.max,cur);const v=prompt('Tillykke! Hvad kostede det i alt i DKK – inkl. fragt og gebyrer?',guess?Math.round(guess):'');if(v==null)return;paid=Math.round(Number(String(v).replace(',','.')));if(!(paid>0))return}
@@ -2092,7 +2111,7 @@ document.addEventListener('change',e=>{if(KID)return;const t=e.target;
 function showInvest(){$('#main').innerHTML=invHTML();scrollTo(0,0)}
 function invRender(){if(!$('.invp'))return;const y=scrollY;$('#main').innerHTML=invHTML();scrollTo(0,y)}
 let FUND_LOADING=false;
-function fundKick(){if(FUND_LOADING)return;FUND_LOADING=true;fundLoad().then(()=>{FUND_LOADING=false;invRender()},()=>{FUND_LOADING=false})}
+function fundKick(){trkLoad().then(()=>{invRender();trkSync()});if(FUND_LOADING)return;FUND_LOADING=true;fundLoad().then(()=>{FUND_LOADING=false;invRender()},()=>{FUND_LOADING=false})}
 async function openInvest(){$('#main').innerHTML='<div class="list invp"><h2>Investering</h2><p class="mut">Henter priser …</p></div>';fundKick();await invLoad();showInvest()}
 /* søg/tilføj-vindue */
 function invModal(mode,id){INV_M={mode,q:'',pick:id?cardOf(id)||invCard(id):null};$('#modal').classList.add('open');$('#box').className='box one binpick';$('#box').dataset.id='';drawInvModal()}
