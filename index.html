@@ -906,6 +906,8 @@ function endsAt(f){const t=String(f.data?.ends||'');const m=t.match(/(\d{1,2})\.
 function myBlock(f){const my=f.data?.my,o=FUND_MYO[f.id];if(!my&&!o)return'';const st=my?.st?MYST[my.st]:null,hist=my?.hist||[],id=esc(f.id);
   const amtNow=my?.st==='modbud'?my.counter:my?.st==='vundet'?my.paid:my?.bid;
   let h=`<div class="fmy">`;
+  const lb=my?.st==='vundet'?(inv().lotBuys||[]).find(x=>x.fid===f.id):null;
+  if(lb){const cp=lb.cards,ex=cp!=null?lb.dkk-cp:null;h+=`<div class="fmyrow" style="flex-wrap:wrap"><span><b>Betalt i alt ${kr(lb.dkk)}</b>${cp!=null&&ex>0?` <span class="mut">(kort ${kr(cp)} + fragt/gebyr ${kr(ex)})</span>`:` <span class="mut">${lb.cur&&lb.cur!=='DKK'?'('+lb.orig+' '+lb.cur+') ':''}– det er den pris kortene får som indkøbspris</span>`}</span><button class="sm" data-lbfix="${id}">Ret samlet pris</button></div>`}
   if(st)h+=`<div class="fmyrow"><span class="fbadge" style="--c:${st[1]}">${st[0]}${amtNow?' · '+kr(amtNow):''}</span>${my?.max?`<span class="mut">max ${kr(my.max)}</span>`:''}${f.data?.ends?`<span class="mut">slutter ${esc(f.data.ends)}</span>`:''}${hist.length?`<details class="fhist"><summary>Historik (${hist.length})</summary>${hist.slice().reverse().map(x=>`<div>${esc(x.d)} · ${MYST[x.st]?.[0]||esc(x.st)}${x.amt?` · <b>${kr(x.amt)}</b>`:''}${x.note?` · ${esc(x.note)}`:''}</div>`).join('')}</details>`:''}</div>`;
   if(o){const cur0=/tradera/i.test(f.source)?'SEK':/catawiki/i.test(f.source)?'EUR':'DKK';
     h+=`<div class="fform"><label>Status<select data-mys="${id}">${Object.entries(MYST).map(([k,v])=>`<option value="${k}"${(my?.st||'budt')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
@@ -1649,7 +1651,7 @@ const recvI=()=>{const I=inv();I.recv=I.recv||{};return I.recv};
 function recvRank(id,dex){const c=famCands(dex).find(o=>o.x.id===id);return c?{s:c.who.size*10+c.w,who:[...c.who]}:{s:0,who:[]}}
 const recvWho=w=>w.length?'på '+w.map(k=>PEOPLE[k]+'s').join(' og ')+' ønskeliste':'ikke på nogen ønskeliste';
 function recvMV(o){const l={id:o.id,v:o.v||'',cond:o.cond||'NM'};const r=lotRef(l);if(r!=null)return r;const p=store.items[o.id]?.p||DET[o.id]?.p;return krOf(p)}
-function recvCost(fid){const b=(inv().lotBuys||[]).find(x=>x.fid===fid);return b?(isStart(b.date)?0:b.dkk):null}
+function recvCost(fid){const b=(inv().lotBuys||[]).find(x=>x.fid===fid);return b?b.dkk:null}   // den reelle købspris (også for startinvesteringen) – bruges til kortenes indkøbspris
 function recvDecide(){const R=RECV,bd=binderData().slot,by={};
   R.rows.forEach(x=>{x.mv=recvMV(x);x.rk=x.dex&&x.dex<=BIN_N?recvRank(x.id,x.dex):{s:0,who:[]};if(x.dex&&x.dex<=BIN_N)(by[x.dex]=by[x.dex]||[]).push(x);else{x.to='salg';x.why='Ikke en Pokémon i mapperne (fx trainer eller energi)'}});
   for(const d in by){const L=by[d].sort((a,b)=>b.rk.s-a.rk.s||(b.mv||0)-(a.mv||0)),cur=bd[d],best=L[0];
@@ -1818,18 +1820,17 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   const setSt=async(id,st)=>{const f=INV_F.find(x=>x.id===id);if(f)f.status=st;invRender();try{await rpc('kort_find_set',{tok:TOKEN,fid:id,st})}catch(_){}};
   if(b=g('[data-myopen]')){e.stopPropagation();const id=b.dataset.myopen;FUND_MYO[id]=!FUND_MYO[id];invRender();return}
   if(b=g('[data-mysave]')){e.stopPropagation();const id=b.dataset.mysave,f=INV_F.find(x=>x.id===id);if(!f)return;const q=x=>document.querySelector(`[${x}="${CSS.escape(id)}"]`);
-    const st=q('data-mys')?.value||'budt',amt=Number(q('data-mya')?.value)||null,mx=Number(q('data-mym')?.value)||null,note=(q('data-myn')?.value||'').trim();
+    const st=q('data-mys')?.value||'budt',amt=Number(String(q('data-mya')?.value||'').replace(',','.'))||null,mx=Number(q('data-mym')?.value)||null,note=(q('data-myn')?.value||'').trim(),tot=Number(String(q('data-myt')?.value||'').replace(',','.'))||null,cur=q('data-mycur')?.value||'DKK';
     const my={...(f.data?.my||{}),st,max:mx,hist:[...(f.data?.my?.hist||[]),{d:new Date().toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),st,amt,note}]};
     if(st==='budt'&&amt)my.bid=amt;if(st==='modbud')my.counter=amt;if(st==='vundet')my.paid=amt;
     if(amt&&mx&&amt>mx&&['budt','vundet'].includes(st)&&!confirm(`Beløbet ${kr(amt)} er over din max-grænse på ${kr(mx)}. Gem alligevel?`))return;
     f.data={...(f.data||{}),my};delete FUND_MYO[id];invRender();try{await rpc('kort_find_my',{tok:TOKEN,fid:id,my})}catch(_){alert('Kunne ikke gemme buddet – prøv igen.')}
-    const tot=Number(q('data-myt')?.value)||null,cur=q('data-mycur')?.value||'DKK';
-    if(st==='vundet'){const amtT=tot||amt;if(amtT){const dkk=Math.round(amtT*(FX[cur]||1));const I=inv(),cash=kasse().cash,own=confirm(`Købt for ${kr(dkk)}.\n\nKassen har ${kr(Math.round(cash))}.\n\nOK = betalt med egne penge (tæller som indskud)\nAnnullér = betalt fra kassen`);I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==id);I.lotBuys.push({fid:id,title:f.title||'',src:f.source||'',date:new Date().toISOString().slice(0,10),dkk,orig:amtT,cur,own});save()}}
+    if(st==='vundet'){const amtT=tot||amt;if(amtT){const dkk=Math.round(amtT*(FX[cur]||1));const I=inv(),cash=kasse().cash,own=confirm(`Købt for ${kr(dkk)}.\n\nKassen har ${kr(Math.round(cash))}.\n\nOK = betalt med egne penge (tæller som indskud)\nAnnullér = betalt fra kassen`);I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==id);I.lotBuys.push({fid:id,title:f.title||'',src:f.source||'',date:new Date().toISOString().slice(0,10),dkk,orig:amtT,cur,own,...(amt?{cards:Math.round(amt*(FX[cur]||1))}:{})});save()}}
     if(st==='vundet'&&f.status!=='købt')setSt(id,'købt');else invRender();return}
   if(b=g('[data-lbown]')){e.stopPropagation();const x=(inv().lotBuys||[]).find(y=>y.fid===b.dataset.lbown);if(x&&!isStart(x.date)){x.own=!x.own;save();invRender()}return}
   if(g('[data-depadd]')){e.stopPropagation();const v=prompt('Indskud – hvor mange kr lægger du ind af egne penge?');if(v==null)return;const n=Math.round(Number(String(v).replace(',','.')));if(!(n>0))return;const note=prompt('Note (valgfri), fx "Købt Catawiki-lot for egne penge"','')||'';const I=inv();I.deposits=I.deposits||[];I.deposits.push({date:new Date().toISOString().slice(0,10),dkk:n,note});save();invRender();return}
   if(b=g('[data-lbdel]')){e.stopPropagation();const I=inv();I.lotBuys=(I.lotBuys||[]).filter(x=>x.fid!==b.dataset.lbdel);save();invRender();return}
-  if(b=g('[data-lbfix]')){e.stopPropagation();const I=inv(),x=(I.lotBuys||[]).find(y=>y.fid===b.dataset.lbfix);if(!x)return;const v=prompt('Det beløb der blev trukket på din konto, i danske kr:',x.dkk);if(v==null)return;const n=Number(String(v).replace(',','.'));if(n>=0){x.dkk=Math.round(n);x.bank=true;save();invRender()}return}
+  if(b=g('[data-lbfix]')){e.stopPropagation();const I=inv(),x=(I.lotBuys||[]).find(y=>y.fid===b.dataset.lbfix);if(!x)return;const v=prompt('Samlet pris i danske kr – kort + fragt + gebyrer (det der blev trukket på kontoen):',x.dkk);if(v==null)return;const n=Number(String(v).replace(',','.'));if(n>=0){x.dkk=Math.round(n);x.bank=true;save();invRender()}return}
   if(b=g('[data-fno]')){e.stopPropagation();setSt(b.dataset.fno,'afvist');return}
   if(b=g('[data-fyes]')){e.stopPropagation();setSt(b.dataset.fyes,'ny');return}
   if(b=g('[data-fbought]')){e.stopPropagation();const f=INV_F.find(x=>x.id===b.dataset.fbought);setSt(b.dataset.fbought,'købt');if(f?.card_id){invModal('hold',f.card_id);setTimeout(()=>{const i=$('#if_buy');if(i)i.value=Math.round(f.price)},50)}return}
