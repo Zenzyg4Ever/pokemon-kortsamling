@@ -328,6 +328,7 @@ details.stools>summary{font-size:15px}.itabs{margin-top:16px}
 .fsteps{margin:6px 0 10px 18px;font-size:14px}.fsteps li{margin:3px 0}
 .fbid{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-width:560px}.fbid textarea{width:100%;font-size:13px}.fbid input{width:90px}
 a.btnl{display:inline-block;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--panel)}
+.mkbox{margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(127,127,127,.08);font-size:12.5px;line-height:1.45}.mkbox div{margin:2px 0}.mkbox .sm{margin-left:6px}
 </style>
 </head>
 <body>
@@ -1154,7 +1155,9 @@ function lotRef(l){const e=lotEU(l),u=lotUS(l);
   if(e!=null&&u!=null&&e>4*u&&u<150)return u*condF(l.cond)*0.8;   // Cardmarket-feedet er ind imellem helt skævt (fx Mimikyu CEC 96: 57 € i feedet, 2 € i virkeligheden) – TCGplayer er sandsynligst rigtig
   if(e!=null)return e*condF(l.cond);return u!=null?u*condF(l.cond)*0.8:null}
 function lotPrice(l){if(l.pm!=null)return l.pm;const r=lotRef(l);if(r==null)return null;const R=sellS().rules;
-  const p=r*(1-R.under/100);return l.ch==='bulk'?p:Math.max(0.02*EUR,p)}
+  let p=r*(1-R.under/100);
+  if(l.ch!=='bulk'){try{const m=mkCheck(l);if(m){const cap=Math.max(0.1,m.cmTot-MK_SHIP[l.ch==='ebay'?'ebay':'ct'])*EUR;if(cap<p)p=cap}}catch(e){}}   // markedstjek: køberens samlede pris må ikke overstige Cardmarket inkl. fragt
+  return l.ch==='bulk'?p:Math.max(0.02*EUR,p)}
 const FN_GRADE=SUPA_URL+'/functions/v1/kort-grade';let GRADE_ERR='',GRADE_BUSY={};
 const needChk=l=>l.st==='klar'&&!l.cc&&l.ch!=='bulk'&&l.ch!=='np'&&(()=>{const e=lotEU(l)??(lotUS(l)!=null?lotUS(l)*0.8:null);return e!=null&&e>=sellS().rules.condMin})();
 async function shrink(f){const b=await createImageBitmap(f);const s=Math.min(1,1400/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.85)}
@@ -1496,12 +1499,40 @@ function forSale(){ensureSlots();const S=sellS(),out=[];
     const p=lotPrice(l),eur=a.ebay_eur??a.ct_eur;const ds=Object.values(on).sort(),ad=(typeof l.askd==='string'?[l.askd]:Object.values(l.askd||{})).filter(x=>/^\d{4}-/.test(x)).sort().pop();
     out.push({kind:'card',id:l.uid,slot:l.slot,title:`${l.qty>1?l.qty+'× ':''}${l.n}`,sub:`Kort · ${l.set||''} #${l.no||''}${l.v&&l.v!=='normal'?' · '+(VARL[l.v]||l.v):''} · ${l.cond||''}`,on,prk,pfs:[...new Set([...Object.keys(on),...(SL_PF[l.ch]||[])])].filter(k=>PFN[k]),val:eur!=null?eur*EUR:(p||0)*(l.qty||1),st:ds.length||l.st==='listet'?'listet':'klar',days:ds.length?daysSince(ad&&ad>ds[0]?ad:ds[0]):null,cut:!!ad})});
   return out.sort((a,b)=>(a.slot??999)-(b.slot??999))}
+/* ---- Markedstjek: sammenlign egne priser med Cardmarket (laveste udbud, trend, 7-dages snit) inkl. fragt ---- */
+let MK={},MK_BUSY=false,MK_AT=0;
+const MK_SHIP={ebay:6.70,ct:3.00};             // hvad køberen betaler i fragt hos os (EUR)
+const cmShip=v=>v>=25?4.00:1.60;               // typisk fragt hos en tysk Cardmarket-sælger: brev / sporbar over 25 €
+async function mkLoad(force){if(MK_BUSY||(!force&&Date.now()-MK_AT<10*60e3))return;MK_BUSY=true;MK_AT=Date.now();
+  const ids=[...new Set(sellS().lots.filter(l=>l.st!=='solgt'&&!l.lotId&&l.ch!=='bulk'&&l.id&&!String(l.id).startsWith('ptcg:')).map(l=>l.id))];let ch=false;
+  for(const id of ids){try{let c=MK[id]||await idb.get('mk:'+id);if(!force&&c&&Date.now()-c.ts<12*36e5){MK[id]=c;continue}
+    const r=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(id));if(!r.ok)continue;const d=await r.json();const cm=d?.pricing?.cardmarket;if(!cm)continue;
+    c={ts:Date.now(),upd:cm.updated||null,pid:cm.idProduct||null,n:{low:cm.low,trend:cm.trend,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30},h:{low:cm['low-holo'],trend:cm['trend-holo'],avg1:cm['avg1-holo'],avg7:cm['avg7-holo'],avg30:cm['avg30-holo']}};
+    MK[id]=c;idb.set('mk:'+id,c);ch=true}catch(e){}}
+  MK_BUSY=false;if(ch)invRender()}
+const r49=v=>v<2?Math.max(0.1,Math.round(v*20)/20):Math.max(0.49,Math.floor(v)+(v%1>=0.99?0.99:v%1>=0.49?0.49:-0.01));
+function mkCheck(l){const c=MK[l.id];if(!c)return null;
+  const useH=(l.v==='reverse'||l.v==='holo')&&c.h.trend>0,x=useH?c.h:c.n;
+  const base=[x.trend,x.avg7].filter(v=>v>0);if(!base.length)return null;
+  const mkt=Math.min(...base)*condF(l.cond);      // realistisk salgspris for samme stand
+  const cmTot=mkt+cmShip(mkt);                    // hvad køberen betaler alt i alt på Cardmarket
+  const pfs={};for(const pf of ['ct','ebay']){const a=l.ask?.[pf+'_eur'];if(a==null)continue;const tot=a+MK_SHIP[pf],sug=r49(cmTot-MK_SHIP[pf]);
+    pfs[pf]={a,tot,sug,st:tot>cmTot*1.05?'dyr':a<mkt*0.75&&mkt>=3?'billig':'ok'}}
+  return{mkt,cmTot,low:x.low,trend:x.trend,avg7:x.avg7,useH,upd:c.upd,pfs,lot:cmTot-Math.min(MK_SHIP.ct,MK_SHIP.ebay)<2}}
+const cmUrl=l=>`https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(l.n)}&language=1`;
+function mkHTML(l){const m=mkCheck(l);if(!m)return MK_BUSY?'<div class="mkbox mut">Tjekker Cardmarket …</div>':'';
+  const f=v=>v>0?'€ '+fmtE(v):'–',rows=Object.entries(m.pfs).map(([pf,p])=>{
+    const c=p.st==='dyr'?'#d7263d':p.st==='billig'?'#b7791f':'#15803d';
+    const t=p.st==='dyr'?`For dyr: køberen betaler € ${fmtE(p.tot)} med fragt hos dig mod ca. € ${fmtE(m.cmTot)} på Cardmarket. Foreslået pris: <b>€ ${fmtE(p.sug)}</b>`:p.st==='billig'?`Billig: du kan sikkert tage mere (Cardmarket ca. € ${fmtE(m.mkt)} for kortet)`:`OK i forhold til Cardmarket (€ ${fmtE(p.tot)} mod ca. € ${fmtE(m.cmTot)} med fragt)`;
+    return`<div style="color:${c}">${PFN[pf]} € ${fmtE(p.a)}: ${t}${p.st==='dyr'?` <button class="sm" data-mkuse="${esc(l.uid)}" data-pf="${pf}" data-v="${p.sug}">Brug € ${fmtE(p.sug)}</button>`:''}</div>`}).join('');
+  return`<div class="mkbox"><div class="mut">Cardmarket${m.useH?' (reverse/holo)':''}: laveste udbud ${f(m.low)} (alle sprog og stande) · trend ${f(m.trend)} · 7 dage ${f(m.avg7)} · <a href="${cmUrl(l)}" target="_blank" rel="noopener">se engelske udbud ↗</a></div>${rows}${m.lot?'<div style="color:#b7791f">Kortet er for billigt til at kunne betale fragten fra Danmark – læg det hellere i et lot.</div>':''}</div>`}
+function mkAlerts(){return sellS().lots.filter(l=>l.st!=='solgt'&&!l.lotId&&l.slot!=null).map(l=>({l,m:mkCheck(l)})).filter(x=>x.m&&Object.values(x.m.pfs).some(p=>p.st==='dyr'))}
 function boardHTML(items){if(!items.length)return'<p class="mut">Intet til salg lige nu.</p>';
   return`<div class="sboard">${items.map(it=>{const old=it.days!=null&&it.days>=7,miss=it.pfs.filter(k=>!it.on[k]);
     return`<div class="scard${old?' old':''}${it.st==='klar'?' new':''}"><div class="snum" title="Plads ${it.slot}">${it.slot??'–'}</div><div class="sbody"><div class="stit">${esc(it.title)}</div><div class="ssub">${esc(it.sub)}</div>
     <div class="spf">${it.pfs.map(k=>it.on[k]?`<button class="pf on" data-askset="${it.kind}" data-id="${esc(it.id)}" data-pf="${k}" title="Klik for at rette prisen">✓ ${PFN[k]} · ${it.prk[k]?esc(it.prk[k]):'sæt pris'} ✎</button>`:`<span class="pf off">${PFN[k]}: ikke lagt op</span>`).join('')||'<span class="pf off">Ingen platform valgt</span>'}</div>
     <div class="smeta">${it.days!=null?`${it.days===0?(it.cut?'Pris rettet i dag':'Lagt op i dag'):(it.cut?'Pris rettet for ':'Til salg i ')+it.days+' '+(it.days===1?'dag':'dage')}${old?' · <b>overvej 10–15 % lavere pris</b>':''}`:'Klar – ikke lagt op endnu'}${it.val?` · værdi ca. ${kr(it.val)}`:''}</div>
-    <div class="sact">${it.pfs.map(k=>it.on[k]?`<button class="sm sold" data-${it.kind==='lot'?'lotsold':'slsold'}="${esc(it.id)}" data-pf="${k}">Solgt på ${PFN[k]}</button>`:`<button class="sm" data-${it.kind==='lot'?'lotlist':'sllist'}="${esc(it.id)}" data-pf="${k}">Lagt på ${PFN[k]}</button>`).join('')}</div></div></div>`}).join('')}</div>`}
+    ${it.kind==='card'?mkHTML(sellS().lots.find(x=>x.uid===it.id)||{}):''}<div class="sact">${it.pfs.map(k=>it.on[k]?`<button class="sm sold" data-${it.kind==='lot'?'lotsold':'slsold'}="${esc(it.id)}" data-pf="${k}">Solgt på ${PFN[k]}</button>`:`<button class="sm" data-${it.kind==='lot'?'lotlist':'sllist'}="${esc(it.id)}" data-pf="${k}">Lagt på ${PFN[k]}</button>`).join('')}</div></div></div>`}).join('')}</div>`}
 function moneyMonth(ym){const I=inv(),S=sellS();let b=0,so=0;
   for(const x of I.lotBuys||[])if(String(x.date||'').startsWith(ym)&&!isStart(x.date))b+=x.dkk||0;
   for(const h of I.holdings||[])if(String(h.date||'').startsWith(ym)&&!isStart(h.date))b+=(h.buy||0)*(h.qty||1);
@@ -1510,13 +1541,14 @@ function moneyMonth(ym){const I=inv(),S=sellS();let b=0,so=0;
   for(const m of Object.values(S.lotsMade||{}))if(m.st==='solgt'&&String(m.sold?.date||'').startsWith(ym))so+=(m.sold.eur||0)*EUR;
   return{b,so}}
 function homeHTML(){const B=budgetNow(),S=sellS(),items=forSale(),ym=new Date().toISOString().slice(0,7),mon=new Date().toLocaleDateString('da-DK',{month:'long'});
-  if(!INV_F)setTimeout(fundKick,0);
+  if(!INV_F)setTimeout(fundKick,0);setTimeout(mkLoad,0);
   const F=INV_F||[],isRec=f=>['Køb','Byd'].includes(f.data?.ai?.verdict)&&f.status!=='afvist'&&f.status!=='købt'&&!f.data?.my?.st,rec=F.filter(isRec),my=F.filter(f=>MYACT.includes(f.data?.my?.st)&&f.status!=='købt');
   const bought=F.filter(f=>f.status==='købt'||f.data?.my?.st==='vundet'),recvd=bought.filter(f=>recvI()[f.id]),waiting=bought.filter(f=>!recvI()[f.id]);
   const ST=sellStats(),M=moneyMonth(ym),allB=(inv().lotBuys||[]).filter(x=>!isStart(x.date)).reduce((t,x)=>t+(x.dkk||0),0)+(inv().holdings||[]).filter(h=>!isStart(h.date)).reduce((t,h)=>t+(h.buy||0)*(h.qty||1),0),startB=(inv().lotBuys||[]).filter(x=>isStart(x.date)).reduce((t,x)=>t+(x.dkk||0),0),profit=Math.round(ST.sold.rev-allB);
   const todo=[],T=(c,t,b='')=>todo.push({c,t,b});
   Object.values(S.lotsMade||{}).filter(m=>m.st==='solgt'&&m.removeOn?.length).forEach(m=>T('#d7263d',`Fjern annoncen for <b>${esc(m.title)}</b> på ${m.removeOn.map(k=>PFN[k]||k).join(' og ')} – den er solgt et andet sted`,`<button class="sm" data-lotrm="${m.id}">Fjernet ✓</button>`));
   S.lots.filter(l=>l.st==='solgt'&&l.removeOn?.length).forEach(l=>T('#d7263d',`Fjern annoncen for <b>${esc(l.n)}</b> på ${l.removeOn.map(k=>PFN[k]||k).join(' og ')} – kortet er solgt`,`<button class="sm" data-slrm="${esc(l.uid)}">Fjernet ✓</button>`));
+  mkAlerts().forEach(({l})=>T('#d7263d',`Plads ${l.slot}: <b>${esc(l.n)}</b> er dyrere end på Cardmarket, når fragten er regnet med – se forslaget på kortet`,`<button class="sm" data-mkgo>Vis</button>`));
   items.filter(i=>i.st==='klar').forEach(i=>T('#2a6fdb',`Plads ${i.slot}: <b>${esc(i.title)}</b> er klar, men ikke lagt op`,`<button class="sm" data-gosell>Gå til Sælg</button>`));
   items.filter(i=>i.st==='listet'&&i.pfs.some(k=>!i.on[k])).forEach(i=>T('#2a6fdb',`Plads ${i.slot}: <b>${esc(i.title)}</b> mangler på ${i.pfs.filter(k=>!i.on[k]).map(k=>PFN[k]).join(' og ')}`,`<button class="sm" data-gosell>Gå til Sælg</button>`));
   items.filter(i=>i.days!=null&&i.days>=7).forEach(i=>T('#e0a500',`Plads ${i.slot}: <b>${esc(i.title)}</b> har været til salg i ${i.days} dage – overvej at sætte prisen 10–15 % ned`));
@@ -1566,7 +1598,7 @@ function sellHTML(){ensureSlots();const S=sellS(),R=S.rules,L=S.lots;let h0;cons
   const tot=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+(lotPrice(l)||0)*l.qty,0),cnt=k=>act.filter(l=>l.ch===k).reduce((t,l)=>t+l.qty,0);
   const trade=Object.entries(store.items).filter(([id,x])=>x.own&&x.trade&&!L.some(l=>l.src==='own'&&l.id===id&&l.st!=='solgt'));
   h0=sellAdvice(act);
-  const FS=forSale();let h=sellStatsHTML()+stageHTML()+`<h3 class="gh">Til salg nu <span class="mut">${FS.length} ${FS.length===1?'vare':'varer'} på pladserne · klik ‘Solgt’ når noget bliver solgt</span></h3>${boardHTML(FS)}${soldLotsHTML()}<details class="binx stools" ${!L.length?'open':''}><summary>🧰 Værktøjer – scanner, import, priser og fordeling</summary>${h0}<div class="sum">${['ct','cm','ebay','bulk'].filter(k=>k!=='cm'||cnt('cm')).map(k=>`<div><span class="mut">${CH[k]}</span><b>${cnt(k)} kort</b><span class="mut">${kr(tot(k))}</span></div>`).join('')}</div>
+  setTimeout(mkLoad,0);const FS=forSale();let h=sellStatsHTML()+stageHTML()+`<h3 class="gh">Til salg nu <span class="mut">${FS.length} ${FS.length===1?'vare':'varer'} på pladserne · klik ‘Solgt’ når noget bliver solgt</span></h3>${boardHTML(FS)}${soldLotsHTML()}<details class="binx stools" ${!L.length?'open':''}><summary>🧰 Værktøjer – scanner, import, priser og fordeling</summary>${h0}<div class="sum">${['ct','cm','ebay','bulk'].filter(k=>k!=='cm'||cnt('cm')).map(k=>`<div><span class="mut">${CH[k]}</span><b>${cnt(k)} kort</b><span class="mut">${kr(tot(k))}</span></div>`).join('')}</div>
   <div class="fbid" style="margin:8px 0"><b>📷 Kortscanner</b> <span class="mut">læg telefonen i holderen og lad kortene glide ind ét ad gangen – scanneren tager selv billedet</span><div class="iacts">${(SCAN.loaded||scanLoad().then(()=>SCAN.rows.length&&invRender()),'')}<button data-scanopen>${SCAN.rows.some(r=>!scanIn(r))?`Fortsæt scanning (${SCAN.rows.filter(r=>!scanIn(r)).length} ikke importeret)`:'Start scanner'}</button></div></div>
   <details class="binx" ${L.length?'':'open'}><summary>📥 Tilføj kort til salg</summary>
   <ol class="fsteps"><li>Scan kortene i en scanner-app (fx Pullvue eller TCGplayer) og eksportér/del listen som CSV eller tekst.</li><li><b>Tip:</b> Sortér kortene i bunker før scanning (normale, holo, reverse holo) og importér én bunke ad gangen med den rigtige variant valgt herunder. Det samme med slidte kort og stand.</li><li>Upload filen eller indsæt listen herunder. Én linje pr. kort virker også, fx <code>Charizard ex 199/165</code> eller <code>3x Pikachu SVI 063</code>.</li><li>Tryk <b>Importér</b> – så finder jeg kortene, henter priser og fordeler dem.</li></ol>
@@ -1648,6 +1680,9 @@ document.addEventListener('click',async e=>{if(KID||!$('.invp'))return;const t=e
   if(b=g('[data-lotmake]')){e.stopPropagation();const p=LOT_PROPS[+b.dataset.lotmake];if(!p)return;const S0=S();S0.lotsMade=S0.lotsMade||{};const id='L'+Date.now().toString(36);
     S0.lotsMade[id]={id,t:p.t,title:p.title,n:p.n,eur:p.eur,hits:p.hits,uids:p.uids,nm:p.nm,ty:p.ty,set:p.set,ns:p.ns,find:p.find,pile:p.pile,st:'klar',made:Date.now()};S0.lots.forEach(l=>{if(p.uids.includes(l.uid))l.lotId=id});save();invRender();return}
   if(b=g('[data-lotlist]')){e.stopPropagation();const m=S().lotsMade?.[b.dataset.lotlist];if(m){m.on=m.on||{};m.on[b.dataset.pf||'ebay']=new Date().toISOString().slice(0,10);m.st='listet';S().lots.forEach(l=>{if(l.lotId===m.id)l.st='listet'});save();invRender()}return}
+  if(b=g('[data-mkuse]')){e.stopPropagation();const l=S().lots.find(x=>x.uid===b.dataset.mkuse);if(!l)return;const pf=b.dataset.pf,n=Number(b.dataset.v);if(!confirm(`Sæt prisen på ${l.n} til € ${fmtE(n)} på ${PFN[pf]}? Husk også at rette den i selve annoncen.`))return;
+    l.ask=l.ask||{};l.ask[pf+'_eur']=n;l.askd=l.askd||{};l.askd[pf]=new Date().toISOString().slice(0,10);(l.priceLog=l.priceLog||[]).push({pf,v:n,d:l.askd[pf],src:'markedstjek'});save();invRender();return}
+  if(b=g('[data-mkgo]')){e.stopPropagation();const el=document.querySelector('.mkbox [data-mkuse]');if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(b=g('[data-askset]')){e.stopPropagation();const pf=b.dataset.pf,o=b.dataset.askset==='lot'?S().lotsMade?.[b.dataset.id]:S().lots.find(x=>x.uid===b.dataset.id);if(!o)return;const key=pf==='vinted'?'vinted_kr':pf+'_eur',cur=o.ask?.[key]??(b.dataset.askset==='lot'&&pf!=='vinted'?o.eur:'');
     const v=prompt(`Ny pris på ${PFN[pf]||pf} (${pf==='vinted'?'DKK':'EUR'}). Husk også at rette den i selve annoncen.`,String(cur??'').replace('.',','));if(v==null||v.trim()==='')return;const n=Number(v.replace(',','.'));if(!(n>0))return;
     o.ask=o.ask||{};o.ask[key]=n;o.askd=o.askd||{};o.askd[pf]=new Date().toISOString().slice(0,10);(o.priceLog=o.priceLog||[]).push({pf,v:n,d:o.askd[pf]});save();invRender();return}
