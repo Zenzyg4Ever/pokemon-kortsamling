@@ -1786,7 +1786,7 @@ async function recvStart(fid){const f=(INV_F||[]).find(x=>x.id===fid);await scan
 async function recvReview(){const R=SCAN.recv;if(!R)return;const rows=scanOK().filter(r=>(r.at||0)>=R.start);
   if(!rows.length){alert('Ingen genkendte kort fra denne modtagelse endnu.');return}
   if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst. Sortér de ${rows.length} færdige nu?`))return;
-  RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at,bk:r.bk,bp:r.bp,auth:r.auth}))};
+  RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at,bk:r.bk,bp:r.bp,auth:r.auth,cat:r.r.cat}))};
   recvDraw('Henter priser …');const ids=[...new Set(RECV.rows.map(x=>x.id))].filter(id=>!DET[id]?.p);
   await pool(ids.filter(id=>!id.startsWith('ptcg:')),6,async id=>{try{await detail(id)}catch(e){}},()=>{});
   recvDecide();recvDraw()}
@@ -1822,7 +1822,7 @@ async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+St
     store.binder={...(store.binder||{}),[d]:x.id};binder.push({id:x.id,n:x.n,set:x.set,dex:d,mv:x.mv,out:cur&&cur.id!==x.id?cur.id:null})}
   const sc=R.cost!=null&&(s.bv+s.sv)>0?R.cost*s.sv/(s.bv+s.sv):null;
   const toSale=[...s.S.map(x=>({...x,file:fl,so:x.at,cpu:null})),...swapped.map((x,i)=>({...x,cond:'NM',lang:'en',file:fl,so:now.getTime()+i+1,cpu:x.mv!=null?x.mv:null,swap:true}))];
-  if(toSale.length)stageAdd(toSale.map((x,i)=>({k:x.k||('sw'+now.getTime()+i),id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang||'en',qty:1,file:x.file,so:x.so,cpu:x.cpu,swap:!!x.swap,mv:x.mv!=null?Math.round(x.mv*10)/10:null,fid:R.fid,bk:x.bk,bp:x.bp,auth:x.auth})));
+  if(toSale.length)stageAdd(toSale.map((x,i)=>({k:x.k||('sw'+now.getTime()+i),id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang||'en',qty:1,file:x.file,so:x.so,cpu:x.cpu,swap:!!x.swap,mv:x.mv!=null?Math.round(x.mv*10)/10:null,fid:R.fid,bk:x.bk,bp:x.bp,auth:x.auth,cat:x.cat})));
   {const Bk=bkS();s.B.forEach(x=>{if(x.bk)Bk.m.push({k:x.k,bk:x.bk,bp:x.bp,n:x.n,set:x.set,no:x.no,img:x.img,dex:x.dex,to:'M',fid:R.fid})});
    SCAN.rows.filter(r=>(r.at||0)>=(SCAN.recv?.start||0)&&r.st==='energy'&&r.bk).forEach(r=>{Bk.m.push({k:r.k,bk:r.bk,bp:r.bp,n:'Energikort',to:'E',fid:R.fid});SCAN.rows=SCAN.rows.filter(y=>y!==r)})}
   {const o=recvI()[R.fid],sw=swapped.map(x=>({id:x.id,n:x.n,set:x.set,mv:x.mv})),rec={date:now.toISOString().slice(0,10),title:R.title,fl,cost:R.cost??o?.cost??null,binder:[...(o?.binder||[]),...binder],swapped:[...(o?.swapped||[]),...sw],saleN:(o?.saleN||0)+toSale.length,saleVal:(o?.saleVal||0)+Math.round(s.sv),swapVal:(o?.swapVal||0)+Math.round(s.ov),binVal:(o?.binVal||0)+Math.round(s.bv),batches:(o?.batches||(o?1:0))+1};
@@ -1834,15 +1834,16 @@ async function recvSave(){const R=RECV,s=recvSum(),now=new Date(),fl='Køb: '+St
   alert(`Gemt ✓\n${binder.length} kort sat i mappen${swapped.length?` (${swapped.length} gamle kort udskiftet)`:''}.\n${toSale.length} kort lagt i sorteringsbunker (ikke sat til salg endnu):\n`+PILES.filter(p=>pc[p[0]]).map(p=>`  ${p[0]} · ${p[1]}: ${pc[p[0]]}`).join('\n')+`\n\nFind dem under Sælg → Sorteringsbunker.`)}
 
 /* ---- Sorteringsbunker: kort fra købte lots venter her, til Daniel siger "sæt til salg" ---- */
-const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere','til trainer-lots','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e'],['X','Falske / tjek ægthed','sælges IKKE – tjek eller smid ud','#dc2626']];
+const PILES=[['A','Enkeltkort 50+ kr','sælges enkeltvis (CardTrader/eBay)','#c8901a'],['B','Enkeltkort 15–50 kr','sælges enkeltvis','#d97706'],['C','ex · V · GX m.fl.','under 15 kr – til ex/V-lots','#7a3cc4'],['D','Holo & reverse','til holo-lots','#2a6fdb'],['E','Trainere','til trainer-lots','#0f8b8d'],['F','Bulk','commons/uncommons – bulk-lots','#6b7280'],['G','Andre sprog','japansk, kinesisk m.m.','#b5446e'],['H','Basis-energi','energikort – sælges i energi-lots','#65a30d'],['X','Falske / tjek ægthed','sælges IKKE – tjek eller smid ud','#dc2626']];
 const PILE=Object.fromEntries(PILES.map(p=>[p[0],{k:p[0],n:p[1],d:p[2],c:p[3]}]));
 let STAGE_OPEN={},STAGE_Q='';
 const stageS=()=>{const I=inv();I.stage=I.stage||{cards:[]};I.stage.cards=I.stage.cards||[];return I.stage};
-function pileOf(x){if(authBad(x))return'X';const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en|english)$/.test(lang))return'G';
+const isBasicEnergy=x=>/^ptcg:energy/.test(String(x.id||''))||/^(basic\s+)?(grass|fire|water|lightning|psychic|fighting|darkness|metal|fairy|dragon)\s+energy$/i.test(String(x.n||'').trim());
+function pileOf(x){if(authBad(x))return'X';if(isBasicEnergy(x))return'H';const lang=String(x.lang||'en').toLowerCase();if(lang&&!/^(en|english)$/.test(lang))return'G';
   const mv=x.mv!=null?x.mv:recvMV(x),d=DET[x.id]||{},rar=String(d.rarity||''),cat=String(d.cat||''),nm=String(x.n||'');
   if(mv!=null&&mv>=50)return'A';if(mv!=null&&mv>=15)return'B';
   if(/\b(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|LEGEND|Prime|Radiant|Star)\b|[δ☆]/.test(nm)||/ultra|double|illustration|secret|hyper|ace spec|shiny|amazing|radiant|full art/i.test(rar))return'C';
-  if(/trainer/i.test(cat)||(/energy/i.test(cat)&&!/^basic/i.test(nm)))return'E';
+  if(/trainer/i.test(cat||x.cat||'')||/energy/i.test(cat||x.cat||'')||/\bEnergy\b/.test(nm))return'E';
   if(/holo|reverse/.test(String(x.v||''))||/holo/i.test(rar))return'D';
   return'F'}
 function pileTag(k,small){const p=PILE[k];if(!p)return'';return`<span style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;background:${p.c};color:#fff;font-weight:700;font-size:${small?11:12}px;white-space:nowrap">${k} · ${esc(p.n)}</span>`}
@@ -1918,7 +1919,7 @@ async function stageRelease(keys){const S=stageS(),take=S.cards.filter(c=>keys.i
   for(const fid in by)addLots(by[fid].map(x=>({id:x.id,n:x.n,img:x.img,set:x.set,setId:x.setId,no:x.no,dex:x.dex,v:x.v||'',cond:x.cond||'NM',lang:x.lang==='en'?'English':(x.lang||'English'),qty:x.qty||1,file:x.file,so:x.so,cpu:x.cpu,fid:x.fid||undefined,pile:x.pile})),fid?'køb:'+fid:'bunke');
   const ks=new Set(take);S.cards=S.cards.filter(c=>!ks.has(c));save();SELL_MSG='Henter priser …';invRender();await sellPrices();distribute();SELL_MSG='';save();invRender();
   alert(`${take.length} kort er sat til salg og fordelt på salgsstederne.`)}
-function stageHTML(){const S=stageS();if(!S.cards.length&&!bkS().m.length)return'';const st=stageStats(),tot=S.cards.reduce((t,c)=>t+(c.qty||1),0),tv=S.cards.reduce((t,c)=>t+(c.mv||0)*(c.qty||1),0);
+function stageHTML(){const S=stageS();if(!S.cards.length&&!bkS().m.length)return'';{let ch=0;S.cards.forEach(c=>{if(c.pileMan)return;const p=pileOf(c);if(p!==c.pile){c.pile=p;ch++}});if(ch)setTimeout(save,0)}const st=stageStats(),tot=S.cards.reduce((t,c)=>t+(c.qty||1),0),tv=S.cards.reduce((t,c)=>t+(c.mv||0)*(c.qty||1),0);
   const q=STAGE_Q.trim().toLowerCase(),hit=c=>!q||[c.n,c.set,c.no,'#'+(c.dex||''),c.file,c.bk?'b'+c.bk+' bunke '+c.bk:''].join(' ').toLowerCase().includes(q);
   const row=c=>`<div class="irow" style="align-items:center;padding:4px 0"><div class="iimg" style="width:40px">${c.img?`<img src="${esc(c.img)}/low.webp" loading="lazy" alt="">`:''}</div>
     <div class="imid"><b>${esc(c.n)}</b> <span class="mut">${esc(c.set||'')} ${esc(c.no||'')}${c.v?' · '+esc(VARL[c.v]||c.v):''}${c.cond&&c.cond!=='NM'?' · '+esc(c.cond):''}${c.lang&&c.lang!=='en'?' · '+esc(c.lang):''}</span><div class="mut" style="font-size:11.5px">${c.bk?`<span class="bkt">📍 ${bkLoc(c)}</span> `:''}${esc(c.file||'')}</div>${authBox(c,'stage')}</div>
