@@ -1526,7 +1526,7 @@ function mkCheck(l){const c=MK[l.id];if(!c)return null;
   const C=CTP[l.id],ctLow=C&&!C.nf&&C.low>0?C.low:null,ctTot=ctLow!=null?ctLow+MK_SHIP.ct:null;
   const best=ctTot!=null&&ctTot<cmTot?ctTot:cmTot,bestSrc=best===cmTot?'Cardmarket':'CardTrader';
   const pfs={};for(const pf of ['ct','ebay']){const a=l.ask?.[pf+'_eur'];if(a==null)continue;
-    const cmp=pf==='ct'&&ctLow!=null?Math.min(cmTot,ctTot):best,src=pf==='ct'&&ctLow!=null?(ctTot<cmTot?'CardTrader':'Cardmarket'):bestSrc;
+    const cmp=pf==='ct'&&ctLow!=null?Math.min(cmTot,ctTot):cmTot,src=pf==='ct'&&ctLow!=null?(ctTot<cmTot?'CardTrader':'Cardmarket'):'Cardmarket';   // eBay-købere sammenligner med Cardmarket
     const tot=a+MK_SHIP[pf],sug=pf==='ct'&&ctLow!=null&&ctTot<=cmTot?r49(Math.max(0.1,ctLow-0.01)):r49(cmp-MK_SHIP[pf]);
     pfs[pf]={a,tot,sug,cmp,src,st:tot>cmp*1.05?'dyr':a<mkt*0.75&&mkt>=3&&(ctLow==null||a<ctLow*0.8)?'billig':'ok'}}
   return{mkt,cmTot,low:x.low,trend:x.trend,avg7:x.avg7,useH,upd:c.upd,pfs,best,ct:C||null,ctLow,lot:best-Math.min(MK_SHIP.ct,MK_SHIP.ebay)<2}}
