@@ -672,6 +672,7 @@ document.addEventListener('change',e=>{const id=e.target.dataset?.var;if(id==nul
   x.p=forVar(x.p,x.v,x);if(!x.p?.vars){queuePrice([id])}save();const y=scrollY;if($('.binwrap'))binRerender();else if($('.list'))showList();scrollTo(0,y)},true);
 let bpT;
 document.addEventListener('input',e=>{if(e.target.id!=='bpq')return;clearTimeout(bpT);bpT=setTimeout(()=>{BP.q=e.target.value;drawBinPick()},250)},true);
+document.addEventListener('change',e=>{if(e.target.dataset?.msort==null)return;e.stopPropagation();M_SORT=e.target.value;try{localStorage.setItem('mSort',M_SORT)}catch(_){}STAGE_OPEN.M=true;invRender()},true);
 document.addEventListener('change',e=>{if(e.target.id==='bpkeep'){e.stopPropagation();BP.keep=e.target.checked}},true);
 document.addEventListener('click',e=>{if(KID)return;const t=e.target;
   const a=t.closest('[data-binadd]');if(a){e.stopPropagation();binPick(a.dataset.binadd);return}
@@ -1884,13 +1885,19 @@ function recvRank(id,dex){const c=famCands(dex).find(o=>o.x.id===id);return c?{s
 const recvWho=w=>w.length?'på '+w.map(k=>PEOPLE[k]+'s').join(' og ')+' ønskeliste':'ikke på nogen ønskeliste';
 function recvMV(o){const l={id:o.id,v:o.v||'',cond:o.cond||'NM'};const r=lotRef(l);if(r!=null)return r;const p=store.items[o.id]?.p||DET[o.id]?.p;return krOf(p)}
 function recvCost(fid){const b=(inv().lotBuys||[]).find(x=>x.fid===fid);return b?b.dkk:null}   // den reelle købspris (også for startinvesteringen) – bruges til kortenes indkøbspris
+/* Kort-niveau til mappen: 2 = V/ex/GX m.fl. eller særlig sjældenhed, 1 = andet (rare/holo/ukendt), 0 = common/uncommon */
+const TIER_NAME=/(\s|-)(ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|Prime|LEGEND)$|^(Radiant|Shining|Dark|Light) |\bTag Team\b| ☆|δ/;
+const TIER_RAR=/ultra|secret|illustration|hyper|double rare|holo rare v|rare holo (ex|gx|v|lv)|shiny|amazing|radiant|ace spec|full art|rainbow|gold|prime|legend|break|star/i;
+function cardTier(o){if(!o)return null;const d=DET[o.id]||{},r=String(d.rarity||o.rarity||''),n=String(o.n||d.name||'');
+  if(TIER_NAME.test(n)||TIER_RAR.test(r))return 2;if(/^(common|uncommon)$/i.test(r.trim()))return 0;return r?1:null}
 function recvDecide(){const R=RECV,bd=binderData().slot,by={};
   R.rows.forEach(x=>{x.mv=recvMV(x);if(authBad(x)){x.to='salg';x.why=x.auth.st==='falsk'?'Sandsynligvis FALSK – lægges i bunke X':'Ægtheden skal tjekkes – lægges i bunke X';return}x.rk=x.dex&&x.dex<=BIN_N?recvRank(x.id,x.dex):{s:0,who:[]};if(x.dex&&x.dex<=BIN_N)(by[x.dex]=by[x.dex]||[]).push(x);else{x.to='salg';x.why='Ikke en Pokémon i mapperne (fx trainer eller energi)'}});
-  for(const d in by){const L=by[d].sort((a,b)=>b.rk.s-a.rk.s||(b.mv||0)-(a.mv||0)),cur=bd[d],best=L[0];
+  for(const d in by){const L=by[d].sort((a,b)=>b.rk.s-a.rk.s||(cardTier(b)||0)-(cardTier(a)||0)||(b.mv||0)-(a.mv||0)),cur=bd[d],best=L[0];
     if(!cur){best.to='mappe';best.why='Ny Pokémon – mangler i mappen'+(best.rk.who.length?' · '+recvWho(best.rk.who):'');}
     else{const cr=recvRank(cur.id,+d);best.cur={id:cur.id,n:cur.n,set:cur.set,img:cur.img,v:cur.v||'',rk:cr};
       if(cur.id===best.id){best.to='salg';best.why='Samme kort som det, der allerede er i mappen'}
       else if(best.rk.s>cr.s){best.to='mappe';best.why=`Bedre end kortet i mappen: det nye er ${recvWho(best.rk.who)}, det gamle er ${recvWho(cr.who)}`}
+      else if(best.rk.s===cr.s&&cardTier(best)===2&&cardTier(cur)===0&&(recvMV(cur)||0)<=(best.mv||0)){best.to='mappe';best.why=`${best.n} erstatter ${cur.n} (${DET[cur.id]?.rarity||'common/uncommon'}) i mappen – det gamle kort er ikke mere værd`}
       else{best.to='salg';best.why=`I har allerede #${d} i mappen (${cur.n} · ${cur.set||''}, ${recvWho(cr.who)})`}}
     L.slice(1).forEach(x=>{x.to='salg';x.why=`Der kommer allerede et ${L[0].n} i mappen fra denne pakke`;x.cur=best.cur})}}
 async function recvStart(fid){const f=(INV_F||[]).find(x=>x.id===fid);await scanLoad();if(SCAN.recv?.fid!==fid)SCAN.recv={fid,title:f?.title||'Købt lot',start:Date.now()};scanOpen()}
@@ -1898,7 +1905,7 @@ async function recvReview(){const R=SCAN.recv;if(!R)return;const rows=scanOK().f
   if(!rows.length){alert('Ingen genkendte kort fra denne modtagelse endnu.');return}
   if(scanWait().length&&!confirm(`${scanWait().length} kort bliver stadig aflæst. Sortér de ${rows.length} færdige nu?`))return;
   RECV={fid:R.fid,title:R.title,cost:recvCost(R.fid),rows:rows.map(r=>({k:r.k,id:r.r.id,n:r.r.n,set:r.r.set,setId:r.r.setId,no:r.r.no,img:r.r.img,dex:r.r.dex,v:r.v||'',cond:r.cond||'NM',lang:r.lang||'en',at:r.at,bk:r.bk,bp:r.bp,auth:r.auth,cat:r.r.cat}))};
-  recvDraw('Henter priser …');const ids=[...new Set(RECV.rows.map(x=>x.id))].filter(id=>!DET[id]?.p);
+  recvDraw('Henter priser …');const bdS=binderData().slot,ids=[...new Set([...RECV.rows.map(x=>x.id),...RECV.rows.map(x=>x.dex&&bdS[x.dex]?.id).filter(Boolean)])].filter(id=>!DET[id]?.p||!DET[id]?.rarity);
   await pool(ids.filter(id=>!id.startsWith('ptcg:')),6,async id=>{try{await detail(id)}catch(e){}},()=>{});
   recvDecide();recvDraw()}
 function recvSum(){const R=RECV,mv=x=>x.mv||0,B=R.rows.filter(x=>x.to==='mappe'),S=R.rows.filter(x=>x.to==='salg'),out=B.filter(x=>x.cur);
@@ -2038,9 +2045,14 @@ function bkViewHTML(){const S=stageS(),B=bkS(),ids=[...new Set([...S.cards.filte
       <p class="mut" style="margin:4px 0">Tag kortene fra toppen, ét ad gangen, og læg hvert kort i bogstavet der står ud for (M = mappen). Nummeret er pladsen fra toppen.</p>
       ${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--mut) 18%,transparent)"><b style="width:34px;text-align:right;color:#7a3cc4;font-size:14px;flex:none">${bkTop(x)??''}.</b><span style="width:30px;flex:none">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="" style="width:30px;border-radius:3px;display:block">`:''}</span><span style="flex:1;min-width:0"><b>${esc(x.n||'')}</b> <span class="mut" style="font-size:12.5px">${esc(x.set||'')} ${esc(x.no||'')}</span></span><span style="flex:none">${tag(x)}</span>${x.to==='M'||x.to==='EN'?'':`<button class="sm" title="Ret kortet" data-stfix="${esc(x.k||x.staged)}">✎</button>`}<button class="sm" title="Fjern kortet" ${x.to==='M'||x.to==='EN'?`data-mrm="${esc(x.k)}"`:`data-strm="${esc(x.k||x.staged)}"`}>✕</button></div>`).join('')}
       <div class="iacts" style="margin-top:6px"><button class="sm" data-bkdone="${bk}">✓ Bunke ${bk} er sorteret ud</button></div></details>`}).join('')}
+let M_SORT=(()=>{try{return localStorage.getItem('mSort')||'mappe'}catch(e){return'mappe'}})();
+const M_SORTS={mappe:'Mappe og side',scan:'Scanningsrækkefølge',top:'Fra toppen af bunkerne',dex:'Pokédex-nr.'};
 function mappeHTML(){const M=bkS().m.filter(x=>x.to==='M');if(!M.length)return'';
-  const L=M.map(x=>({...x,pos:x.dex&&typeof binPos==='function'?binPos(x.dex):null})).sort((a,b)=>(a.pos?.m||99)-(b.pos?.m||99)||(a.pos?.s||999)-(b.pos?.s||999)||(a.pos?.p||99)-(b.pos?.p||99));
-  return`<details class="binx" ${STAGE_OPEN.M?'open':''} data-stpile="M" style="border-left:4px solid #1f9d55"><summary><span style="display:flex;gap:8px;align-items:baseline;flex:1;flex-wrap:wrap;text-align:left"><b style="min-width:18px;color:#1f9d55">M</b><b>Til mapperne</b><span class="mut">${M.length} kort · sorteret efter mappe og side</span></span></summary>
+  const bk=x=>+x.bk||0,bp=x=>+x.bp||0,L=M.map(x=>({...x,pos:x.dex&&typeof binPos==='function'?binPos(x.dex):null})).sort(
+    M_SORT==='scan'?(a,b)=>bk(a)-bk(b)||bp(a)-bp(b):M_SORT==='top'?(a,b)=>bk(a)-bk(b)||bp(b)-bp(a):M_SORT==='dex'?(a,b)=>(a.dex||9999)-(b.dex||9999):
+    (a,b)=>(a.pos?.m||99)-(b.pos?.m||99)||(a.pos?.s||999)-(b.pos?.s||999)||(a.pos?.p||99)-(b.pos?.p||99));
+  return`<details class="binx" ${STAGE_OPEN.M?'open':''} data-stpile="M" style="border-left:4px solid #1f9d55"><summary><span style="display:flex;gap:8px;align-items:baseline;flex:1;flex-wrap:wrap;text-align:left"><b style="min-width:18px;color:#1f9d55">M</b><b>Til mapperne</b><span class="mut">${M.length} kort · ${esc(M_SORTS[M_SORT].toLowerCase())}</span></span></summary>
+    <div style="margin:6px 0"><label class="mut" style="font-size:13px">Rækkefølge: <select data-msort>${Object.entries(M_SORTS).map(([k,l])=>`<option value="${k}"${k===M_SORT?' selected':''}>${l}</option>`).join('')}</select></label></div>
     <p class="mut" style="margin:4px 0">Kortene erstatter placeholderen (eller et dårligere kort, som så ligger i en sorteringsbunke). 📍 viser hvor kortet ligger i den scannede bunke.</p>
     ${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--mut) 18%,transparent)"><span style="width:30px;flex:none">${x.img?`<img src="${esc(x.img)}/low.webp" loading="lazy" alt="" style="width:30px;border-radius:3px;display:block">`:''}</span><span style="flex:1;min-width:0"><b>${x.dex?'#'+x.dex+' ':''}${esc(x.n||'')}</b> <span class="mut" style="font-size:12.5px">${esc(x.set||'')} ${esc(x.no||'')}</span><div><span class="bkt">📍 ${bkLoc(x)}</span></div></span><b style="flex:none;color:#1f9d55;white-space:nowrap">${x.pos?binTxt(x.dex):'Mappen'}</b><button class="sm" title="Fjern fra listen" data-mrm="${esc(x.k)}">✕</button></div>`).join('')}
     <div class="iacts" style="margin-top:6px"><button class="sm" data-mdone>✓ Alle er sat i mapperne</button></div></details>`}
